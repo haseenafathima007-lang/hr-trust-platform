@@ -115,7 +115,7 @@ Unique `(employee_id, field_name)`.
 
 ### change_requests
 Employee-initiated changes to sensitive fields that need HR approval.
-`id, org_id, employee_id, field_name, new_value_enc, new_value_last4, status change_status, requested_via source_type, decided_by, decided_at, created_at`.
+`id, org_id, employee_id, field_name (pan|aadhaar|bank_account|ifsc), new_value_enc, new_value_last4, new_value_hash, new_value_plain (IFSC only, not secret), status change_status, requested_via source_type, decided_by, decided_at, created_at`. Approval copies ciphertext, last4 and hash, so nothing is decrypted (migration 0013).
 
 ## 4. Ingestion
 
@@ -227,6 +227,17 @@ Used for approval links and nudge links.
 
 ### nudges
 `id, org_id, employee_id, field_name, channel notify_channel, token_id uuid FK action_tokens, status ('sent'|'confirmed'|'updated'|'expired'), sent_at, responded_at`.
+
+### Profile and freshness functions (migration 0013)
+| Function | Kind | Purpose |
+| --- | --- | --- |
+| `update_own_profile(changes)` | definer | Caller's own phone, email, address, emergency contact only; provenance `self_service`; audit |
+| `hr_update_employee(employee, changes)` | invoker (hr/admin) | Non-sensitive HR edits; provenance `hr_edit`; audit |
+| `profile_masked(target)` | definer | Called on every profile view: one `access_log` row (`*masked*`) whenever the viewer is not the subject (`view` for anyone allowed to see the profile, managers included; `denied` otherwise). Returns last4 values + IFSC only to self, hr, admin, payroll |
+| `employee_freshness_inputs(ids)` / `freshness_inputs(org, ids)` | definer | Per tracked field with a value: `verified_at` only (no values). The second is service-role only, for jobs |
+| `create_change_request(...)` / `decide_change_request(id, decision)` | definer | FRS-5 change requests; decide is hr/admin |
+| `change_request_payload(id)` | definer (hr/admin) | Stored request value for the server-side integrity check before approval (`src/lib/crypto/change-requests.ts`); logged to `access_log`. A value whose ciphertext, last4 or hash doesn't check out is rejected, never approved |
+| `apply_nudge_response(nudge, choice, value, change)` | definer, service role | Applies a nudge answer atomically; audit actor is the recipient |
 
 ### notifications
 Outbox of every message sent. In dev the console provider writes here and `/dev/outbox` lists them.

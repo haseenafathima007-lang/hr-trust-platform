@@ -135,14 +135,14 @@ isOneToOne: false
                   ]
                 },"change_requests": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"employee_id": string,"field_name": string,"id": string,"new_value_enc": string | null,"new_value_last4": string | null,"org_id": string,"requested_via": Database["public"]['Enums']["source_type"] | null,"status": Database["public"]['Enums']["change_status"]
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"employee_id": string,"field_name": string,"id": string,"new_value_enc": string | null,"new_value_hash": string | null,"new_value_last4": string | null,"new_value_plain": string | null,"org_id": string,"requested_via": Database["public"]['Enums']["source_type"] | null,"status": Database["public"]['Enums']["change_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"employee_id": string,"field_name": string,"id"?: string,"new_value_enc"?: string | null,"new_value_last4"?: string | null,"org_id": string,"requested_via"?: Database["public"]['Enums']["source_type"] | null,"status"?: Database["public"]['Enums']["change_status"]
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"employee_id": string,"field_name": string,"id"?: string,"new_value_enc"?: string | null,"new_value_hash"?: string | null,"new_value_last4"?: string | null,"new_value_plain"?: string | null,"org_id": string,"requested_via"?: Database["public"]['Enums']["source_type"] | null,"status"?: Database["public"]['Enums']["change_status"]
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"employee_id"?: string,"field_name"?: string,"id"?: string,"new_value_enc"?: string | null,"new_value_last4"?: string | null,"org_id"?: string,"requested_via"?: Database["public"]['Enums']["source_type"] | null,"status"?: Database["public"]['Enums']["change_status"]
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"employee_id"?: string,"field_name"?: string,"id"?: string,"new_value_enc"?: string | null,"new_value_hash"?: string | null,"new_value_last4"?: string | null,"new_value_plain"?: string | null,"org_id"?: string,"requested_via"?: Database["public"]['Enums']["source_type"] | null,"status"?: Database["public"]['Enums']["change_status"]
                   }
                   Relationships: [
                     {
@@ -932,6 +932,9 @@ isOneToOne: false
 "append_audit_self":
 { Args: { "p_action": string,"p_after": Json,"p_before": Json,"p_entity": string,"p_entity_id": string }; Returns: number
                            },
+"apply_nudge_response":
+{ Args: { "p_change": Json,"p_choice": string,"p_nudge": string,"p_value": string }; Returns: string
+                           },
 "audited_ciphertext":
 { Args: { "p_actor": string,"p_employee": string,"p_field": string,"p_org": string,"p_reason": string,"p_user": string }; Returns: Json
                            },
@@ -944,6 +947,24 @@ isOneToOne: false
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
                            },
+"change_request_payload":
+{ Args: { "p_id": string }; Returns: {
+              "employee": string,"enc": string,"field": string,"hash": string,"last4": string,"plain": string,"status": Database["public"]['Enums']["change_status"]
+            }[]
+                           },
+"create_change_request":
+{ Args: { "p_employee": string,"p_enc": string,"p_field": string,"p_hash": string,"p_last4": string,"p_plain": string,"p_via": Database["public"]['Enums']["source_type"] }; Returns: string
+                           },
+"decide_change_request":
+{ Args: { "p_decision": string,"p_id": string }; Returns: {
+              "out_employee_id": string,"out_field_name": string
+            }[]
+                           },
+"employee_freshness_inputs":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "employee_id": string,"field_name": string,"full_name": string,"status": Database["public"]['Enums']["employee_status"],"verified_at": string
+            }[]
+                           },
 "employee_private_details":
 { Args: { "target": string }; Returns: {
               "address": string,"date_of_birth": string,"emergency_contact_name": string,"emergency_contact_phone": string,"gender": string
@@ -952,11 +973,19 @@ isOneToOne: false
 "first_broken_log":
 { Args: { "p_org": string,"p_table": string }; Returns: number
                            },
+"freshness_inputs":
+{ Args: { "p_ids": (string)[],"p_org": string }; Returns: {
+              "employee_id": string,"field_name": string,"full_name": string,"status": Database["public"]['Enums']["employee_status"],"verified_at": string
+            }[]
+                           },
 "has_role":
 { Args: { "roles": (Database["public"]['Enums']["app_role"])[] }; Returns: boolean
                            },
 "health_ping":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"hr_update_employee":
+{ Args: { "p_changes": Json,"p_employee": string }; Returns: undefined
                            },
 "ingest_apply":
 { Args: { "p": Json }; Returns: string
@@ -985,11 +1014,19 @@ isOneToOne: false
               "aadhaar_last4": string,"bank_account_last4": string,"pan_last4": string
             }[]
                            },
+"profile_masked":
+{ Args: { "target": string }; Returns: {
+              "aadhaar_last4": string,"bank_account_last4": string,"ifsc": string,"pan_last4": string
+            }[]
+                           },
 "require_ingest_role":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "undo_merge":
 { Args: { "p_conflicts": Json,"p_merge": string }; Returns: string
+                           },
+"update_own_profile":
+{ Args: { "changes": Json }; Returns: undefined
                            }
           }
           Enums: {

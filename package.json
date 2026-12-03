@@ -19,7 +19,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset && pnpm db:seed",
     "db:types": "supabase gen types typescript --local > src/lib/db/types.ts",
-    "jobs:run": "tsx src/jobs/run-all.ts",
+    "jobs:run": "node --conditions=react-server --env-file=.env.local --import tsx src/jobs/run-all.ts",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "format": "prettier --write \"*.{json,mjs,ts}\" src tests",
     "test:integration": "vitest run --config vitest.integration.config.ts",

@@ -28,11 +28,11 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 - [x] Demo fixtures produce expected batch summary
 
 ## Phase 3: Profiles, masking and freshness
-- [ ] Employee list and profile pages with provenance
-- [ ] Masked display and reveal with reason
-- [ ] Change requests for sensitive fields
-- [ ] Freshness scoring and dashboard widget
-- [ ] Nudge job and no-login confirm page
+- [x] Employee list and profile pages with provenance
+- [x] Masked display and reveal with reason
+- [x] Change requests for sensitive fields
+- [x] Freshness scoring and dashboard widget
+- [x] Nudge job and no-login confirm page
 
 ## Phase 4: Approvals engine
 - [ ] Leave request form and day counting

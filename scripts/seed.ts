@@ -78,6 +78,32 @@ async function seed() {
         ifsc: "DEMO0000000",
       })
       .throwOnError();
+    // Deterministic verification dates so freshness scores and nudges have something to show.
+    // Bank details age past their 180-day window for most demo employees.
+    const ageDays: Record<string, number> = {
+      full_name: 60 + ((i * 53) % 800),
+      department: 60 + ((i * 53) % 800),
+      email: 30 + ((i * 29) % 600),
+      phone: 30 + ((i * 31) % 600),
+      pan: 100 + ((i * 67) % 900),
+      aadhaar: 100 + ((i * 71) % 900),
+      bank_account: 150 + ((i * 41) % 260),
+      ifsc: 150 + ((i * 43) % 260),
+    };
+    await client
+      .from("field_provenance")
+      .upsert(
+        Object.entries(ageDays).map(([field_name, days]) => ({
+          org_id: org,
+          employee_id: id,
+          field_name,
+          source: "hr_edit" as const,
+          confidence: "high" as const,
+          verified_at: new Date(Date.now() - days * 86_400_000).toISOString(),
+        })),
+        { onConflict: "employee_id,field_name" },
+      )
+      .throwOnError();
     await client
       .from("salary_records")
       .upsert({

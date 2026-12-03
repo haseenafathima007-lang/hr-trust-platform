@@ -11,6 +11,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <div className="mx-auto max-w-5xl px-5 py-6">
       <header className="flex flex-wrap items-center gap-3">
         <strong>{session.name}</strong>
+        <Link href="/me" className="underline">
+          My profile
+        </Link>
         <span className="rounded bg-slate-200 px-2">{session.role}</span>
         <form action={logout} className="ml-auto">
           <button className="underline">Sign out</button>
