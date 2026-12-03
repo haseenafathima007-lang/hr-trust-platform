@@ -43,3 +43,6 @@ Thumbs.db
 # uploads created during local runs
 tmp/
 uploads/
+
+# tesseract.js language data cache (downloaded by OCR runs)
+*.traineddata

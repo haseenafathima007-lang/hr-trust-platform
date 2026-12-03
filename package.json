@@ -24,15 +24,20 @@
     "format": "prettier --write \"*.{json,mjs,ts}\" src tests",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "verify:full": "pnpm verify && pnpm test:integration",
-    "db:seed": "node --conditions=react-server --env-file=.env.local --import tsx scripts/seed.ts"
+    "db:seed": "node --conditions=react-server --env-file=.env.local --import tsx scripts/seed.ts",
+    "fixtures:make": "tsx scripts/make-fixtures.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "2.89.0",
+    "libphonenumber-js": "^1.13.18",
     "next": "16.5.0",
+    "papaparse": "^5.7.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "server-only": "^0.0.1",
+    "tesseract.js": "^7.0.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.0.0"
   },
   "devDependencies": {
@@ -40,6 +45,7 @@
     "@tailwindcss/postcss": "^4.0.0",
     "@types/eslint": "^9.0.0",
     "@types/node": "^20.0.0",
+    "@types/papaparse": "^5.5.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitest/coverage-v8": "^4.0.0",

@@ -20,10 +20,10 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 
 ## Phase 2: Ingestion and review queue
 - [ ] Upload and batch creation
-- [ ] Sheet parsing and OCR
+- [x] Sheet parsing and OCR
 - [ ] AI and rule-based column mapping with confirm screen
-- [ ] Normalization and validation
-- [ ] Clustering and matching with thresholds
+- [x] Normalization and validation
+- [x] Clustering and matching with thresholds
 - [ ] Review queue and merge undo
 - [ ] Demo fixtures produce expected batch summary
 
