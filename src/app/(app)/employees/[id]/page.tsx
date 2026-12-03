@@ -5,9 +5,12 @@ import { ChangeRequestButton } from "@/components/employees/ChangeRequestButton"
 import { FreshnessBadge } from "@/components/employees/FreshnessBadge";
 import { InlineEdit } from "@/components/employees/InlineEdit";
 import { RevealButton } from "@/components/employees/RevealButton";
+import { OffboardButton } from "@/components/privacy/OffboardButton";
+import { istToday } from "@/lib/approvals/dates";
 import { pageEmployeeContext } from "@/lib/employees/context";
 import { getProfile, type ProfileField } from "@/lib/employees/service";
 import { AppError } from "@/lib/http";
+import { getOffboarding, orgRetention } from "@/lib/privacy/service";
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
@@ -58,6 +61,9 @@ export default async function ProfilePage({
     throw e;
   });
   const staff = ctx.role === "hr" || ctx.role === "admin";
+  const [offboarding, retention] = staff
+    ? await Promise.all([getOffboarding(ctx, profile.id), orgRetention(ctx)])
+    : [null, null];
   return (
     <main>
       {ctx.role !== "employee" ? (
@@ -94,9 +100,45 @@ export default async function ProfilePage({
             >
               Import history
             </Link>
+            {!profile.isSelf ? (
+              <Link
+                href={`/employees/${profile.id}/privacy`}
+                className="inline-flex min-h-11 items-center underline"
+              >
+                Access log
+              </Link>
+            ) : null}
+            {!profile.isSelf && retention && !offboarding?.accessRevokedAt ? (
+              <OffboardButton
+                employeeId={profile.id}
+                employeeName={profile.fullName}
+                retention={retention}
+                today={istToday()}
+                initialDate={offboarding?.exitDate}
+              />
+            ) : null}
           </div>
+        ) : profile.isSelf ? (
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-11 items-center underline"
+          >
+            Who viewed my data
+          </Link>
         ) : null}
       </div>
+      {offboarding ? (
+        <p
+          role="status"
+          className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4"
+        >
+          {offboarding.anonymizedAt
+            ? "Personal details were removed after the retention period."
+            : offboarding.accessRevokedAt
+              ? `Exited ${offboarding.exitDate}. Access was revoked; personal details will be removed on ${offboarding.anonymizeAfter}.`
+              : `Leaving on ${offboarding.exitDate}. Access will be revoked that day; personal details will be removed on ${offboarding.anonymizeAfter}.`}
+        </p>
+      ) : null}
 
       <div className="space-y-6">
         {profile.sections.map((section) => (

@@ -10,7 +10,7 @@ const QuerySchema = z.object({
 
 /** GET /api/review?status=open&batchId=: review items with masked conflicts. */
 export const GET = withHandler(async (request: Request) => {
-  const ctx = await requireIngestContext();
+  const ctx = await requireIngestContext("review_items");
   const query = QuerySchema.parse(
     Object.fromEntries(new URL(request.url).searchParams),
   );

@@ -13,6 +13,7 @@ import {
   verifyCheck,
 } from "@/lib/crypto/payroll";
 import type { EmployeeContext } from "@/lib/employees/service";
+import { guardSubjectAccess } from "@/lib/auth/guard";
 import { AppError } from "@/lib/http";
 import { ALL_CHECKS, CHECK_LABELS } from "./checks";
 import { toCsv } from "./csv";
@@ -409,6 +410,13 @@ export async function exportCsv(
   checkId: string,
   format: ExportFormat,
 ) {
+  // PRV-3: a bulk export of bank, PAN and salary needs reveal rights on every employee.
+  await guardSubjectAccess({
+    session: ctx,
+    subjectEmployeeId: null,
+    field: "payroll_export",
+    need: "export",
+  });
   requireOperator(ctx);
   const gate = await canExport(ctx, checkId);
   if (!gate.verified)

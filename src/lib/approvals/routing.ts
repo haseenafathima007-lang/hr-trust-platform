@@ -12,34 +12,38 @@ export interface Approver {
   via: "manager" | "delegate" | "hr";
 }
 
-/** Manager, or the manager's delegate active on `date`, or the first HR user when there is no manager. */
+/**
+ * Manager, or the manager's delegate active on `date`, or the first HR user when there is no
+ * manager. A manager or delegate who has left (`isActive` false) is skipped, falling back to HR.
+ */
 export function resolveApprover(
   employee: { id: string; managerId: string | null },
   date: string,
   delegations: readonly Delegation[],
   hrIds: readonly string[],
+  isActive: (employeeId: string) => boolean = () => true,
 ): Approver {
+  const hr = (): Approver => ({
+    approverId: [...hrIds].sort().find((h) => h !== employee.id) ?? null,
+    via: "hr",
+  });
   const manager =
     employee.managerId && employee.managerId !== employee.id
       ? employee.managerId
       : null;
-  if (!manager)
-    return {
-      approverId: [...hrIds].sort().find((h) => h !== employee.id) ?? null,
-      via: "hr",
-    };
+  if (!manager) return hr();
   const delegate = delegations
     .filter(
       (d) =>
         d.approverId === manager &&
         d.startDate <= date &&
         date <= d.endDate &&
-        d.delegateId !== employee.id,
+        d.delegateId !== employee.id &&
+        isActive(d.delegateId),
     )
     .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
-  return delegate
-    ? { approverId: delegate.delegateId, via: "delegate" }
-    : { approverId: manager, via: "manager" };
+  if (delegate) return { approverId: delegate.delegateId, via: "delegate" };
+  return isActive(manager) ? { approverId: manager, via: "manager" } : hr();
 }
 
 /**

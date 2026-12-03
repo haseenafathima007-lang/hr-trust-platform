@@ -407,14 +407,12 @@ export async function createBatch(
   if (issues.length) throw invalid("One or more files were rejected.");
 
   const batchId = randomUUID();
-  const { error } = await ctx.supabase
-    .from("import_batches")
-    .insert({
-      id: batchId,
-      org_id: ctx.orgId,
-      uploaded_by: ctx.employeeId,
-      status: "uploaded",
-    });
+  const { error } = await ctx.supabase.from("import_batches").insert({
+    id: batchId,
+    org_id: ctx.orgId,
+    uploaded_by: ctx.employeeId,
+    status: "uploaded",
+  });
   fromDb(error, "Batch create");
   try {
     for (const [i, file] of files.entries()) {
@@ -1235,7 +1233,15 @@ export async function listReviewItems(
       status: item.status,
       resolution: item.resolution,
       score: item.score,
-      conflicts: ConflictListSchema.safeParse(item.conflicts).data ?? [],
+      // Field names and sources only: values (contact details, masked identifiers) appear on the
+      // item page, whose read is written to the subject's access log (PRV-4).
+      conflicts: (ConflictListSchema.safeParse(item.conflicts).data ?? []).map(
+        (c) => ({
+          field: c.field,
+          existingSource: c.existing_source,
+          incomingSource: c.incoming_source,
+        }),
+      ),
       personName: incomingName,
       candidateName:
         (employees.data ?? []).find((e) => e.id === item.candidate_employee_id)

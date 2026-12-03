@@ -56,8 +56,8 @@ Run the payroll part right after `pnpm db:reset`: importing the demo files adds 
 | 1:25 | Outbox | "Her manager is on leave, so it went to his delegate, with a one-tap link." | Tap Approve link, no login |
 | 1:45 | Payroll check (Pooja) | "Before payroll, we check the inputs." | Run check: 3 critical issues (4 flags) |
 | 2:05 | Flags | "Unrecorded absence, a joiner with no bank account, two people sharing one account. Export is blocked until they're fixed." | Click a flag's fix link |
-| 2:20 | Manager tries salary | "Manoj tries to see a teammate's salary." | 403 message |
-| 2:30 | Esha's Who viewed my data | "And Esha can see that attempt. No spreadsheet can do that." | Denied row visible |
+| 2:20 | Manager tries salary | "Manoj tries to see a teammate's salary." | 403 message (a profile outside his team is "not found") |
+| 2:30 | Esha's Who viewed my data | "And Esha can see that attempt. No spreadsheet can do that." | `/privacy`, filter Denied: "Blocked" row with Manoj's name |
 | 2:40 | Dashboard | "Freshness score, approval time, errors caught, all measured live." | Metrics |
 | 2:50 | Close | "From chaos to a record you can trust, in minutes." | |
 

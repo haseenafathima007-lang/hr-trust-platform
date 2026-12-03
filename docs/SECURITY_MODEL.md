@@ -35,7 +35,8 @@
 | --- | --- | --- | --- | --- |
 | Name, department, designation, location, manager | R | R | R W | R |
 | Email, phone | R W | R | R W | R |
-| Date of birth, address, emergency contact | R W | — | R W | — |
+| Date of birth, gender | R | — | R W | — |
+| Address, emergency contact | R W | — | R W | — |
 | PAN, Aadhaar | M (change via request) | — | M RV W | M RV |
 | Bank account | M (change via request) | — | M RV W | M RV |
 | IFSC | R (change via request) | — | R W | R |
@@ -44,7 +45,9 @@
 | Attendance | R | R | R W | R |
 | Own access log | R | R (own) | R (all) | R (own) |
 
-"Self" always means the employee linked to the signed-in profile.
+"Self" always means the employee linked to the signed-in profile. Date of birth and gender are corrected by HR (date of birth is identity evidence for matching, ADR-007).
+
+The matrix is encoded once as data in `src/lib/auth/permissions.ts`; a unit test reads this table and checks every cell. `src/lib/auth/guard.ts` uses it in route handlers for clear errors and to log denied attempts (PRV-3). RLS remains the enforcement.
 
 ## 4. Rules for implementers
 
