@@ -56,11 +56,23 @@ export function blockingKeys(record: MatchRecord): string[] {
   return keys;
 }
 
+/** One exact match on any of these is enough evidence to auto-link (with the rest of the score). */
+export const STRONG_IDENTIFIERS = ["email", "pan", "employee_code"] as const;
+/** Without a strong identifier, both of these must match exactly to auto-link. */
+export const SUPPORTING_FIELDS = ["phone", "date_of_birth"] as const;
+/**
+ * Score ceiling when the evidence is too thin to auto-link (ADR-005): e.g. same common name plus one
+ * shared phone, bank account or date of birth. Below AUTO_LINK_THRESHOLD, so it goes to review.
+ */
+export const INSUFFICIENT_EVIDENCE_CAP = 0.9;
+
 export interface PairScore {
   score: number;
   fieldScores: Partial<Record<WeightedField, number>>;
   conflicts: CanonicalField[];
   hardConflict: boolean;
+  /** True when no strong identifier matched and fewer than two supporting fields matched. */
+  insufficientEvidence: boolean;
 }
 
 export function scorePair(a: MatchRecord, b: MatchRecord): PairScore {
@@ -81,9 +93,21 @@ export function scorePair(a: MatchRecord, b: MatchRecord): PairScore {
   );
   const hardConflict =
     conflicts.includes("pan") || conflicts.includes("date_of_birth");
+  const strong = STRONG_IDENTIFIERS.some((f) => fieldScores[f] === 1);
+  const supporting = SUPPORTING_FIELDS.filter(
+    (f) => fieldScores[f] === 1,
+  ).length;
+  const insufficientEvidence = !strong && supporting < SUPPORTING_FIELDS.length;
   let score = totalWeight === 0 ? 0 : weighted / totalWeight;
+  if (insufficientEvidence) score = Math.min(score, INSUFFICIENT_EVIDENCE_CAP);
   if (hardConflict) score = Math.min(score, HARD_CONFLICT_CAP);
-  return { score: round3(score), fieldScores, conflicts, hardConflict };
+  return {
+    score: round3(score),
+    fieldScores,
+    conflicts,
+    hardConflict,
+    insufficientEvidence,
+  };
 }
 
 function round3(n: number) {

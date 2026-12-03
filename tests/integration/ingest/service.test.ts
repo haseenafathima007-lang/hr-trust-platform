@@ -130,6 +130,30 @@ describe("demo fixture batch", () => {
     expect(leaked).toEqual([]);
   });
 
+  test("ignored and unrecognised sensitive columns are not stored in plaintext either", async () => {
+    const csv =
+      "Name,Mobile,Old PAN Ref,PAN No,Salary Remarks\n" +
+      "Leak Probe,9000019999,FAKEQ0099Z,FAKEQ0098Z,45000 per month\n";
+    const probe = await createBatch(ctx, [new File([csv], "leak.csv")]);
+    const view = await getProposedMapping(ctx, probe.batchId);
+    const fileId = view.files[0]!.fileId;
+    expect(view.mapping[fileId]).toMatchObject({
+      "Old PAN Ref": null,
+      "PAN No": "pan",
+    });
+    // HR ignores the PAN column; the unrecognised column was never mapped.
+    await confirmMappingAndProcess(ctx, probe.batchId, {
+      [fileId]: { ...view.mapping[fileId], "PAN No": null },
+    });
+    const dump = sql(`select concat_ws('|',
+        (select coalesce(json_agg(r)::text,'') from import_rows r where org_id='${org}' and batch_id='${probe.batchId}'),
+        (select coalesce(json_agg(i)::text,'') from review_items i where org_id='${org}'),
+        (select coalesce(json_agg(m)::text,'') from merge_log m where org_id='${org}'))`);
+    expect(dump).toContain("Leak Probe");
+    for (const secret of ["FAKEQ0099Z", "FAKEQ0098Z", "45000"])
+      expect(dump).not.toContain(secret);
+  }, 60_000);
+
   test("review queue lists masked conflicts with sources", async () => {
     const items = await listReviewItems(ctx, { status: "open", batchId });
     expect(items.length).toBeGreaterThanOrEqual(4);

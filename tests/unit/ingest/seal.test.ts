@@ -35,6 +35,27 @@ describe("seal", () => {
     expect(JSON.stringify(sealed)).not.toContain("000099990001");
   });
 
+  test("raw cells in ignored or unrecognised columns are encrypted too", () => {
+    const raw = sealRaw(
+      {
+        Name: "Asha",
+        "PAN No": "FAKEP0098Z",
+        "Old PAN Ref": "FAKEP0099Z",
+        Remarks: "45000 per month",
+        Blank: "",
+      },
+      { Name: "full_name", "PAN No": null },
+    );
+    expect(raw.Name).toBe("Asha");
+    expect(raw.Blank).toBe("");
+    const text = JSON.stringify(raw);
+    for (const v of ["FAKEP0098Z", "FAKEP0099Z", "45000"])
+      expect(text).not.toContain(v);
+    expect(decryptField((raw["Old PAN Ref"] as { enc: string }).enc)).toBe(
+      "FAKEP0099Z",
+    );
+  });
+
   test("raw cells under sensitive headers are encrypted", () => {
     const raw = sealRaw(
       { Name: "Asha", "PAN No": "FAKEP0001Z", Notes: "x" },
