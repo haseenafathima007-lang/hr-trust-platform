@@ -77,7 +77,7 @@ tests/
 
 ### Security
 1. **Permissions live in the database.** Every table has RLS enabled with explicit policies. Hiding a button is never the access control.
-2. **The Supabase service-role client (`src/lib/db/admin.ts`) may be imported only from:** `src/jobs/**`, `src/app/api/cron/**`, `src/lib/audit/**`, `src/lib/notify/**` and `src/lib/actions/**` (token-authorized, no-login action handlers, where the verified token is the authorization). Everything else uses the user's session client so RLS applies. An ESLint rule enforces this list.
+2. **The Supabase service-role client (`src/lib/db/admin.ts`) may be imported only from:** `src/jobs/**`, `src/app/api/cron/**`, `src/lib/audit/**`, `src/lib/notify/**`, `src/lib/actions/**` (token-authorized, no-login action handlers, where the verified token is the authorization), `scripts/**` (seed and demo-reset scripts run locally by developers, never bundled into the app) and `tests/integration/**` (test helpers that create users and reset data against the local database). Everything else uses the user's session client so RLS applies. An ESLint rule enforces this list.
 3. **Sensitive fields** (PAN, Aadhaar, bank account number, salary amounts) are encrypted with AES-256-GCM in application code before insert. Store ciphertext plus a `*_last4` column for masked display. The key comes from `FIELD_ENCRYPTION_KEY` and never touches the database.
 4. **Every read of a sensitive field** writes a row to `access_log`, including denied attempts.
 5. **`audit_log` and `access_log` are append-only.** No UPDATE or DELETE policies. Each row stores `prev_hash` and `hash` (SHA-256 of previous hash + row content).
@@ -116,3 +116,21 @@ tests/
 - Prefer small, reviewable commits with Conventional Commit messages (`feat:`, `fix:`, `test:`, `docs:`, `chore:`).
 - If a requirement is ambiguous, choose the simplest option that satisfies `docs/PRODUCT_SPEC.md`, and record the choice in your final message.
 - Do not add dependencies beyond those named in the phase prompt without explaining why in your final message.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

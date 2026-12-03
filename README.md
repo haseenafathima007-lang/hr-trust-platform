@@ -50,18 +50,14 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasons behind each cho
 
 ## Quick start
 
-> These commands work once Phase 0 is built. Until then, the repo holds docs and prompts only.
+Run the Phase 0 app with Node 20.19+ and pnpm 9.
 
 ```bash
-# Prerequisites: Node 20+, pnpm 9+, Docker (for local Supabase)
 pnpm install
-cp .env.example .env.local        # then fill in values
-pnpm db:start                     # starts local Supabase in Docker
-pnpm db:reset                     # applies migrations and seeds demo data
 pnpm dev                          # http://localhost:3000
 ```
 
-Demo logins are listed in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+Local Supabase, demo logins and seed data come in Phase 1.
 
 ## Common scripts
 

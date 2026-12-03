@@ -3,11 +3,11 @@
 Tick items as they merge. Each phase has its prompts in `prompts/`.
 
 ## Phase 0: Repository bootstrap
-- [ ] Next.js + TypeScript strict + Tailwind app runs
-- [ ] ESLint, Prettier, Vitest, Playwright configured
+- [x] Next.js + TypeScript strict + Tailwind app runs
+- [x] ESLint, Prettier, Vitest, Playwright configured
 - [ ] `pnpm verify` script and CI workflow pass
-- [ ] `/api/health` returns ok
-- [ ] Provider interfaces stubbed: `src/lib/ai`, `src/lib/notify`
+- [x] `/api/health` returns ok
+- [x] Provider interfaces stubbed: `src/lib/ai`, `src/lib/notify`
 
 ## Phase 1: Data foundation, auth and access
 - [ ] Migrations for all tables in `docs/DATA_MODEL.md`
