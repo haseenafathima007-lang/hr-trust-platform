@@ -5,6 +5,7 @@ import { fail, ok, withHandler } from "@/lib/http";
 type Params = { params: Promise<{ token: string }> };
 
 const STATUS = {
+  CONFLICT: 409,
   INVALID: 404,
   EXPIRED: 410,
   REVOKED: 410,

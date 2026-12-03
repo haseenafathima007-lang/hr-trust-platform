@@ -115,17 +115,19 @@ async function seed() {
         basic_enc: encryptField("20000"),
       })
       .throwOnError();
+    // This year and next, so demo requests that cross the new year still have a balance.
+    const thisYear = new Date().getUTCFullYear();
     for (const t of types.data)
       await client
         .from("leave_balances")
         .upsert(
-          {
+          [thisYear, thisYear + 1].map((year) => ({
             org_id: org,
             employee_id: id,
             leave_type_id: t.id,
-            year: new Date().getUTCFullYear(),
+            year,
             balance: t.annual_quota ?? 0,
-          },
+          })),
           { onConflict: "employee_id,leave_type_id,year" },
         )
         .throwOnError();

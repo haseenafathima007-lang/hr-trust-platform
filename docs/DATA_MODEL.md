@@ -186,12 +186,29 @@ All require `hr` or `admin` in the caller's own organization. Reads are `securit
 | current_approver_id | uuid FK employees | |
 | escalation_level | int default 0 | |
 | sla_due_at | timestamptz | submitted + 48 h |
+| assigned_at | timestamptz | when the current approver was assigned; reset on escalation (SLA clock, migration 0014) |
 | reminder_sent_at | timestamptz | |
 | auto_rule_id | uuid FK policy_rules | |
 | decided_by | uuid FK employees | |
 | decided_at | timestamptz | |
 | decision_note | text | required on reject |
 | created_at, updated_at | timestamptz | |
+
+### Approval functions (migration 0014, ADR-010)
+| Function | Caller | Purpose |
+| --- | --- | --- |
+| `submit_leave(type, start, end, reason)` | employee (self) | Validates (dates, overlap, ≤ 30 days in the past), counts working days, runs active rules by priority, auto-approves or assigns manager / delegate / HR |
+| `decide_leave(request, decision, note)` | current approver or hr/admin, never the requester | Approve (deduct balance unless LOP, attendance `leave` per working day) or reject (note ≥ 5 chars); revokes the request's tokens; one transaction |
+| `decide_leave_as(request, decision, note, actor)` | service role (no-login link) | Same, for the verified token recipient, who must still be the current approver |
+| `cancel_leave(request)` | requester | Before a decision; revokes tokens |
+| `escalate_leave(request, expected_level, assigned_before, new_approver)` / `remind_leave(request, assigned_before)` | service role (job) | Compare-and-set (escalate uses `FOR UPDATE SKIP LOCKED`), so repeated or concurrent runs act once |
+| `create_delegation(delegate, start, end)` | manager, hr, admin | Delegate own approvals |
+| `my_pending_approvals()`, `leave_timeline(request)` | signed in | Requests held by the caller; APR-7 timeline from `audit_log` |
+| `leave_working_dates`, `leave_rule_matches`, `leave_context`, `leave_route`, `leave_hr_fallback` | internal / service role | Shared logic, mirrored in `src/lib/approvals` |
+
+No role writes `leave_requests` directly (the 0005 insert/update/delete policies are dropped); the trigger `leave_requests_guard` refuses inserts that are not `submitted` and any status change outside the transition table. `policy_rules.rule` must satisfy `policy_rule_valid()` (check constraint, mirrors `PolicyRuleSchema`).
+
+Rule context: team = active employees sharing the requester's manager (including the requester); `teamOnLeaveThatDay` = most teammates already on approved leave on any working day of the range; `maxTeamOnLeavePct` passes when that count × 100 / team size is below the limit.
 
 ### action_tokens
 Used for approval links and nudge links.

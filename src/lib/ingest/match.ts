@@ -61,7 +61,7 @@ export const STRONG_IDENTIFIERS = ["email", "pan", "employee_code"] as const;
 /** Without a strong identifier, both of these must match exactly to auto-link. */
 export const SUPPORTING_FIELDS = ["phone", "date_of_birth"] as const;
 /**
- * Score ceiling when the evidence is too thin to auto-link (ADR-005): e.g. same common name plus one
+ * Score ceiling when the evidence is too thin to auto-link (ADR-007): e.g. same common name plus one
  * shared phone, bank account or date of birth. Below AUTO_LINK_THRESHOLD, so it goes to review.
  */
 export const INSUFFICIENT_EVIDENCE_CAP = 0.9;

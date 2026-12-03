@@ -71,7 +71,7 @@ beforeAll(async () => {
     insert into import_rows(id,org_id,batch_id,file_id,row_number) values ('${row}','${org}','${batch}','${file}',1);
     insert into review_items(org_id,batch_id,row_id,status) values ('${org}','${batch}','${row}','open');
     insert into merge_log(org_id,employee_id,row_id,action) values ('${org}','${employee}','${row}','create');
-    insert into policy_rules(org_id,name,priority,rule) values ('${org}','Fixture',1,'{}');
+    insert into policy_rules(org_id,name,priority,rule) values ('${org}','Fixture',1,'{"action":"route_to_hr","when":{}}');
     insert into leave_balances(org_id,employee_id,leave_type_id,year,balance) values ('${org}','${employee}','${type}',2026,1);
     insert into action_tokens(id,org_id,purpose,subject_id,recipient_employee_id,token_hash,expires_at) values ('${token}','${org}','nudge','${employee}','${employee}',encode(extensions.digest('fixture','sha256'),'hex'),now()+interval '72 hours');
     insert into delegations(org_id,approver_id,delegate_id,start_date,end_date) values ('${org}','${manager}','${employee}',current_date,current_date);

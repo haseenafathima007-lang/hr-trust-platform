@@ -59,6 +59,10 @@ Employees notes: `GET /api/employees/:id` returns 404 (not 403) when RLS hides t
 | POST | `/api/leave/:id/cancel` | employee (own) | Cancel before decision |
 | GET, POST | `/api/policies` | hr | List or create rules |
 | GET, POST | `/api/delegations` | manager | List or create |
+| PATCH | `/api/policies/:id` | hr | `{ active }` toggle a rule |
+| POST | `/api/cron/escalations` | `Bearer $CRON_SECRET` | see Cron |
+
+Leave notes: `POST /api/leave` body `{ leaveType: "CL"|"SL"|"EL"|"LOP", startDate, endDate, reason? }` returns `{ id, status: "auto_approved"|"pending", days, via? }`; 409 for overlapping requests or no approver, 422 for invalid dates. `decide` returns 409 `Insufficient leave balance` (except LOP) or when the request is already decided; 403 for anyone but the current approver or hr/admin, and always for the requester. Approval links: an `approve` token accepts `{ choice: "approve" }` or `{ choice: "reject", note }`; a `reject` token accepts only reject. Reminders carry no links (ADR-009). `leave_requests` has no direct write access for any role; every change goes through these routes (ADR-010). Policy rules are validated in the database as well, so a malformed rule cannot be saved.
 
 ## Action links (no login)
 | Method | Path | Purpose |

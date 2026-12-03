@@ -20,7 +20,8 @@ const serverSchema = z.object({
   FIELD_HASH_KEY: base64Key,
   ACTION_TOKEN_SECRET: base64Key,
   CRON_SECRET: required,
-  APPROVAL_SLA_SCALE: z.coerce.number().positive(),
+  // Demo only: divides the 24 h reminder and 48 h escalation thresholds (1440 → 1 and 2 minutes).
+  APPROVAL_SLA_SCALE: z.coerce.number().positive().default(1),
   DEMO_MODE: z.enum(["true", "false"]).transform((value) => value === "true"),
   LLM_PROVIDER: z.enum(["mock", "openai", "anthropic"]),
   OPENAI_API_KEY: optional,

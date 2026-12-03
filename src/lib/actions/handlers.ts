@@ -13,6 +13,7 @@ import { FIELD_LABELS } from "@/lib/ingest/labels";
 import { normalizeField } from "@/lib/ingest/normalize";
 import { isSealed, sealField } from "@/lib/ingest/seal";
 import { notifyRoles } from "@/lib/notify/recipients";
+import { formatLeaveDates, loadLeaveSummary, notifyRequester } from "./leave";
 import {
   consumeToken,
   releaseToken,
@@ -31,11 +32,25 @@ export type ActionView =
       masked: string;
       needsApproval: boolean;
     }
-  | { state: "ok"; purpose: "approve" | "reject" }
+  | ({ state: "ok"; purpose: "approve" | "reject" } & LeaveActionView)
   | { state: "invalid" | "expired" | "used" | "revoked" };
+
+/** Summary card for a leave approval link (no sensitive values). */
+export interface LeaveActionView {
+  employeeName: string;
+  firstName: string;
+  leaveType: string;
+  dates: string;
+  days: number;
+  reason: string | null;
+  /** null for loss-of-pay leave, which has no balance. */
+  balanceAfter: number | null;
+  teamOnLeave: string[];
+}
 
 export type ActionResult =
   | { ok: true; outcome: "confirmed" | "updated" | "requested" }
+  | { ok: true; outcome: "approved" | "rejected"; employeeFirstName: string }
   | {
       ok: false;
       code:
@@ -44,6 +59,7 @@ export type ActionResult =
         | "USED"
         | "REVOKED"
         | "VALIDATION_FAILED"
+        | "CONFLICT"
         | "UNSUPPORTED";
       message: string;
     };
@@ -142,9 +158,15 @@ export async function getActionView(token: string): Promise<ActionView> {
         needsApproval: CHANGE_REQUEST_FIELDS.includes(nudge.field),
       };
     }
+    case "approve":
+    case "reject": {
+      const view = await leaveView(row);
+      return view
+        ? { state: "ok", purpose: row.purpose, ...view }
+        : { state: "used" };
+    }
     default:
-      // Leave approvals arrive in Phase 4.
-      return { state: "ok", purpose: row.purpose };
+      return { state: "invalid" };
   }
 }
 
@@ -257,11 +279,146 @@ export async function performAction(
   switch (verified.token.purpose) {
     case "nudge":
       return respondToNudge(verified.token, body);
+    case "approve":
+    case "reject":
+      return decideFromLink(verified.token, body);
     default:
       return {
         ok: false,
         code: "UNSUPPORTED",
-        message: "This kind of link is not supported yet.",
+        message: "This kind of link is not supported.",
       };
   }
+}
+
+// ---------- leave approvals (APR-4) ----------
+
+/** The link must still belong to the request's current approver and the request must be undecided. */
+async function openLeaveForLink(row: ActionTokenRow) {
+  const leave = await loadLeaveSummary(row.subject_id);
+  if (!leave || leave.orgId !== row.org_id) return null;
+  if (
+    !["pending", "escalated"].includes(leave.status) ||
+    leave.approverId !== row.recipient_employee_id
+  )
+    return null;
+  return leave;
+}
+
+async function leaveView(row: ActionTokenRow): Promise<LeaveActionView | null> {
+  const leave = await openLeaveForLink(row);
+  if (!leave) return null;
+  const admin = createAdminClient();
+  const ctx = await admin.rpc("leave_context", {
+    p_employee: leave.employeeId,
+    p_type: leave.leaveTypeId,
+    p_start: leave.startDate,
+    p_end: leave.endDate,
+  });
+  if (ctx.error) throw new Error("Leave context failed");
+  const balance =
+    (ctx.data as { balance: number | null } | null)?.balance ?? null;
+  // Teammates (same manager) already on approved leave during these dates.
+  const me = await admin
+    .from("employees")
+    .select("manager_id")
+    .eq("id", leave.employeeId)
+    .single();
+  let teamOnLeave: string[] = [];
+  if (me.data?.manager_id) {
+    const team = await admin
+      .from("employees")
+      .select("id,full_name")
+      .eq("org_id", leave.orgId)
+      .eq("manager_id", me.data.manager_id)
+      .neq("id", leave.employeeId);
+    const ids = (team.data ?? []).map((t) => t.id);
+    if (ids.length) {
+      const away = await admin
+        .from("leave_requests")
+        .select("employee_id")
+        .in("employee_id", ids)
+        .in("status", ["approved", "auto_approved"])
+        .lte("start_date", leave.endDate)
+        .gte("end_date", leave.startDate);
+      const awayIds = new Set((away.data ?? []).map((a) => a.employee_id));
+      teamOnLeave = (team.data ?? [])
+        .filter((t) => awayIds.has(t.id))
+        .map((t) => t.full_name)
+        .sort();
+    }
+  }
+  return {
+    employeeName: leave.employeeName,
+    firstName: leave.firstName,
+    leaveType: leave.leaveType,
+    dates: formatLeaveDates(leave.startDate, leave.endDate),
+    days: leave.days,
+    reason: leave.reason,
+    balanceAfter:
+      leave.leaveCode === "LOP" || balance === null
+        ? null
+        : Number(balance) - leave.days,
+    teamOnLeave,
+  };
+}
+
+async function decideFromLink(
+  row: ActionTokenRow,
+  body: ActionBody,
+): Promise<ActionResult> {
+  // An approve link may approve or reject ("Reject instead"); a reject link may only reject.
+  const allowed =
+    row.purpose === "approve" ? ["approve", "reject"] : ["reject"];
+  if (!allowed.includes(body.choice))
+    return {
+      ok: false,
+      code: "UNSUPPORTED",
+      message: "That choice is not available for this link.",
+    };
+  if (body.choice === "reject" && (body.note ?? "").trim().length < 5)
+    return {
+      ok: false,
+      code: "VALIDATION_FAILED",
+      message: "Give a reason of at least 5 characters.",
+    };
+  const leave = await openLeaveForLink(row);
+  if (!leave) return { ok: false, code: "USED", message: REASON_MESSAGES.used };
+
+  if (!(await consumeToken(row.id)))
+    return { ok: false, code: "USED", message: REASON_MESSAGES.used };
+  const decision = body.choice === "approve" ? "approved" : "rejected";
+  const { error } = await createAdminClient().rpc("decide_leave_as", {
+    p_request: leave.id,
+    p_decision: decision,
+    p_note: (body.note ?? null) as string,
+    p_actor: row.recipient_employee_id,
+  });
+  if (error) {
+    await releaseToken(row.id);
+    if (error.message.includes("Insufficient leave balance"))
+      return {
+        ok: false,
+        code: "CONFLICT",
+        message: `${leave.firstName} does not have enough ${leave.leaveType} balance for this request.`,
+      };
+    if (error.code === "55000")
+      return { ok: false, code: "USED", message: REASON_MESSAGES.used };
+    if (error.code === "42501")
+      return { ok: false, code: "INVALID", message: REASON_MESSAGES.invalid };
+    throw new Error("Leave decision failed");
+  }
+  const approver = await createAdminClient()
+    .from("employees")
+    .select("full_name")
+    .eq("id", row.recipient_employee_id)
+    .single();
+  await notifyRequester(leave.id, (l) => ({
+    subject: `Your leave was ${decision}`,
+    body:
+      decision === "approved"
+        ? `${approver.data?.full_name ?? "Your approver"} approved your ${l.leaveType} (${formatLeaveDates(l.startDate, l.endDate)}).`
+        : `${approver.data?.full_name ?? "Your approver"} rejected your ${l.leaveType} (${formatLeaveDates(l.startDate, l.endDate)}). Reason: ${(body.note ?? "").trim()}`,
+  }));
+  return { ok: true, outcome: decision, employeeFirstName: leave.firstName };
 }
