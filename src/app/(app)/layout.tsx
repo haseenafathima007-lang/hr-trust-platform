@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
-import { navigation } from "@/lib/auth/nav";
+import { navHref, navigation } from "@/lib/auth/nav";
 import { logout } from "../(auth)/login/actions";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
@@ -26,11 +26,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <Link
               className="underline"
               key={item.slug}
-              href={
-                item.slug === "home"
-                  ? "/home"
-                  : "/coming-soon?section=" + item.slug
-              }
+              href={navHref(item.slug)}
             >
               {item.label}
             </Link>

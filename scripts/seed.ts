@@ -1,6 +1,11 @@
 import { createAdminClient } from "@/lib/db/admin";
 import { env, publicEnv } from "@/lib/env";
-import { encryptField, hashForDuplicate, last4 } from "@/lib/crypto/fields";
+import {
+  encryptField,
+  hashForDuplicate,
+  hashIdentifier,
+  last4,
+} from "@/lib/crypto/fields";
 const org = "00000000-0000-4000-8000-000000000001";
 const roles = ["admin", "hr", "payroll", "manager", "employee"] as const;
 const names = [
@@ -64,6 +69,7 @@ async function seed() {
         org_id: org,
         pan_enc: encryptField(pan),
         pan_last4: last4(pan),
+        pan_hash: hashIdentifier("pan", pan),
         aadhaar_enc: encryptField(aadhaar),
         aadhaar_last4: last4(aadhaar),
         bank_account_enc: encryptField(bank),

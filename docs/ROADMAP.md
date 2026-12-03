@@ -19,13 +19,13 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 - [x] RLS integration tests per role
 
 ## Phase 2: Ingestion and review queue
-- [ ] Upload and batch creation
+- [x] Upload and batch creation
 - [x] Sheet parsing and OCR
-- [ ] AI and rule-based column mapping with confirm screen
+- [x] AI and rule-based column mapping with confirm screen
 - [x] Normalization and validation
 - [x] Clustering and matching with thresholds
-- [ ] Review queue and merge undo
-- [ ] Demo fixtures produce expected batch summary
+- [x] Review queue and merge undo
+- [x] Demo fixtures produce expected batch summary
 
 ## Phase 3: Profiles, masking and freshness
 - [ ] Employee list and profile pages with provenance

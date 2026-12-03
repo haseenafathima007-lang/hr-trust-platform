@@ -39,3 +39,11 @@ export function hashForDuplicate(value: string) {
     .update(digits)
     .digest("hex");
 }
+/** Keyed hash of an identifier (e.g. PAN) for equality matching without decryption. */
+export function hashIdentifier(kind: string, value: string) {
+  const normalized = value.replace(/[\s-]+/g, "").toUpperCase();
+  if (!normalized) throw new Error("Expected an identifier");
+  return createHmac("sha256", Buffer.from(env.FIELD_HASH_KEY, "base64"))
+    .update(`${kind}:${normalized}`)
+    .digest("hex");
+}
