@@ -132,7 +132,7 @@ Employee-initiated changes to sensitive fields that need HR approval.
 | id | uuid PK | |
 | org_id, batch_id, file_id | uuid | |
 | row_number | int | 1-based, as in source file |
-| raw | jsonb | original cells. Sensitive raw values are encrypted before storage |
+| raw | jsonb | original cells. Only cells mapped to a non-sensitive canonical field stay plain; cells in sensitive, ignored or unrecognised columns are stored as `{ enc }` |
 | normalized | jsonb | canonical fields after normalization (sensitive values encrypted) |
 | validation_errors | jsonb | `[{ field, code, message }]` |
 | cluster_key | text | in-batch cluster id |

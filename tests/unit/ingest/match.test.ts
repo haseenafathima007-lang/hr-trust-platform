@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   AUTO_LINK_THRESHOLD,
   HARD_CONFLICT_CAP,
+  INSUFFICIENT_EVIDENCE_CAP,
   REVIEW_THRESHOLD,
   blockingKeys,
   candidatePairs,
@@ -177,14 +178,80 @@ describe("clusterBatch", () => {
       {
         full_name: "Asha Rao",
         email: "asha@example.com",
-        phone: "+919000010001",
+        pan: "FAKEP0001Z",
       },
-      { full_name: "A. Rao", phone: "+919000010001" },
+      { full_name: "A. Rao", pan: "FAKEP0001Z" },
     ]);
     expect(clusters).toEqual([[0, 1, 2]]);
   });
 
   test("empty batch", () => {
     expect(clusterBatch([])).toEqual({ clusters: [], reviewPairs: [] });
+  });
+});
+
+describe("auto-link needs enough evidence (ADR-005)", () => {
+  const P = "+919000010001";
+  test.each([
+    [
+      "same name + shared phone only",
+      { full_name: "Priya Sharma", phone: P },
+      { full_name: "Priya Sharma", phone: P },
+    ],
+    [
+      "same name + shared bank only",
+      { full_name: "Priya Sharma", bank_account: "000099990001" },
+      { full_name: "Priya Sharma", bank_account: "000099990001" },
+    ],
+    [
+      "same name + same date of birth only",
+      { full_name: "Priya Sharma", date_of_birth: "1990-01-01" },
+      { full_name: "Priya Sharma", date_of_birth: "1990-01-01" },
+    ],
+    [
+      "name variant + shared phone only",
+      { full_name: "Ramesh K", phone: P },
+      { full_name: "K. Ramesh", phone: P },
+    ],
+  ])("%s goes to review, not auto-link", (_label, a, b) => {
+    const r = scorePair(a, b);
+    expect(r.insufficientEvidence).toBe(true);
+    expect(r.score).toBe(INSUFFICIENT_EVIDENCE_CAP);
+    expect(decide(r.score)).toBe("review");
+  });
+
+  test.each([
+    ["email", { email: "priya@example.com" }],
+    ["PAN", { pan: "FAKEP0001Z" }],
+    ["employee code", { employee_code: "HO-1001" }],
+    [
+      "phone and date of birth together",
+      { phone: P, date_of_birth: "1990-01-01" },
+    ],
+  ])("a matching %s is enough to auto-link", (_label, extra) => {
+    const r = scorePair(
+      { full_name: "Priya Sharma", ...extra },
+      { full_name: "Priya Sharma", ...extra },
+    );
+    expect(r.insufficientEvidence).toBe(false);
+    expect(decide(r.score)).toBe("auto_link");
+  });
+
+  test("two different people sharing a phone and name stay separate within a batch", () => {
+    const { clusters, reviewPairs } = clusterBatch([
+      { full_name: "Priya Sharma", phone: P },
+      { full_name: "Priya Sharma", phone: P },
+    ]);
+    expect(clusters).toEqual([[0], [1]]);
+    expect(reviewPairs).toHaveLength(1);
+  });
+
+  test("the cap never raises a score", () => {
+    const r = scorePair(
+      { full_name: "Priya Sharma", phone: P },
+      { full_name: "Rohan Mehta", phone: P },
+    );
+    expect(r.score).toBeLessThan(INSUFFICIENT_EVIDENCE_CAP);
+    expect(decide(r.score)).toBe("create");
   });
 });

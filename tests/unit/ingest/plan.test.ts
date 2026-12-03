@@ -214,4 +214,25 @@ describe("planBatch", () => {
       notes: ["employee_code_in_use"],
     });
   });
+
+  test("an existing employee found only by bank hash and name is reviewed, never auto-linked", () => {
+    const { plans } = planBatch(
+      [row({ full_name: "Asha Rao", bank_account: "000099990001" })],
+      [
+        existing({
+          email: null,
+          phone: null,
+          employee_code: null,
+          date_of_birth: null,
+          bank_account_hash: "b:000099990001",
+        }),
+      ],
+      hash,
+      newId,
+    );
+    expect(plans[0]).toMatchObject({
+      kind: "review",
+      candidate: { employeeId: "existing-1" },
+    });
+  });
 });

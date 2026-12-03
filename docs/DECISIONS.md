@@ -49,3 +49,10 @@ Date: 2026-12-03 · Status: accepted
 Context: Frontline staff and busy managers need to act from a phone without logging in.
 Decision: 32-byte random tokens, stored as SHA-256 hashes, single-use, 72-hour expiry, bound to one recipient.
 Consequences: Links can be forwarded but not reused; recipient binding limits damage. Revocation is a simple update.
+
+## ADR-005: Auto-link requires a strong identifier or two supporting fields
+Date: 2026-12-03 · Status: accepted
+Context: The ING-5 score is normalised over the fields both records have. Two different people with the same common name who share one phone (a family phone), one bank account or one date of birth therefore scored 1.0 and auto-linked (SECURITY_MODEL T8), found in the Phase 2 verification.
+Decision: A pair may reach the auto-link threshold only if an exact email, PAN or employee code matches, or if both phone and date of birth match. Otherwise the score is capped at 0.90, so it goes to review. Bank account is a blocking key only and never counts as identity evidence.
+Consequences: Sparse rows that share only a name and one contact detail (for example "Ramesh K" and "K. Ramesh" with the same phone) now need one HR decision instead of merging silently. Demo fixture totals are unchanged.
+

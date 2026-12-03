@@ -53,7 +53,11 @@ export function sealValues(values: Partial<Canonical>): FieldValues {
   return out;
 }
 
-/** Raw cells for import_rows.raw: cells mapped to sensitive fields are encrypted. */
+/**
+ * Raw cells for import_rows.raw. Only cells mapped to a known non-sensitive field stay plain;
+ * cells in sensitive, ignored or unrecognised columns are encrypted, because an unmapped
+ * column can still hold a PAN, bank account or salary.
+ */
 export function sealRaw(
   raw: Record<string, string>,
   mapping: ColumnMapping,
@@ -61,10 +65,8 @@ export function sealRaw(
   const out: Record<string, string | { enc: string }> = {};
   for (const [header, value] of Object.entries(raw)) {
     const field = mapping[header];
-    out[header] =
-      field && SENSITIVE_FIELDS.has(field) && value
-        ? { enc: encryptField(value) }
-        : value;
+    const plain = !!field && !SENSITIVE_FIELDS.has(field);
+    out[header] = plain || !value ? value : { enc: encryptField(value) };
   }
   return out;
 }
