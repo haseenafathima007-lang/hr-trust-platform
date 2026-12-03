@@ -5,4 +5,10 @@ export default defineConfig({
   testDir: "./tests/e2e",
   use: { baseURL: url },
   webServer: { command: "pnpm dev --hostname 127.0.0.1 --port 3100", url },
+  // The payroll check expects the freshly seeded data (run `pnpm db:reset` first); other specs add
+  // employees and leave, so payroll runs first.
+  projects: [
+    { name: "payroll", testMatch: /payroll\.spec\.ts/ },
+    { name: "app", testIgnore: /payroll\.spec\.ts/, dependencies: ["payroll"] },
+  ],
 });

@@ -16,6 +16,14 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 
+/** Anchors used by payroll "Fix" links (/employees/[id]#bank, #salary). */
+const SECTION_ANCHORS: Record<string, string> = {
+  Work: "work",
+  Contact: "contact",
+  "Identity and Bank": "bank",
+  Salary: "salary",
+};
+
 function sourceLine(f: ProfileField): string | null {
   // "never verified" only for fields that are tracked for freshness (employee code and manager are not).
   const unverified = f.value && f.freshness !== null ? "never verified" : null;
@@ -94,6 +102,7 @@ export default async function ProfilePage({
         {profile.sections.map((section) => (
           <section
             key={section.title}
+            id={SECTION_ANCHORS[section.title]}
             aria-labelledby={`sec-${section.title}`}
             className="rounded-lg border border-slate-200 bg-white"
           >

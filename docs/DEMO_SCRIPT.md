@@ -27,6 +27,22 @@ Password for all: value of `DEMO_PASSWORD` in `.env.local`.
 
 Expected batch summary (tune fixtures until these hold): about 136 rows read, about 101 golden records, about 6 items in review.
 
+## Planted payroll-input problems (Phase 5)
+
+`pnpm db:reset` seeds attendance for the current month (to today), three months of approved salary history, and these problems, so the pre-payroll check (as Pooja Payroll, `/payroll`) shows **3 critical issues** and export is blocked:
+
+| Story | Flag(s) | Who |
+| --- | --- | --- |
+| Unrecorded absence | `ABSENT_NO_LEAVE` (critical) | Esha Employee, absent the first two working days of the month with no leave |
+| Joiner with no bank account | `MISSING_BANK` (critical) and `JOINER_NO_DOCS` (warning) | Jaya Joiner (DEMO-026), joined this month, no bank, IFSC or PAN |
+| Shared bank account | `DUPLICATE_BANK` (critical, 2 flags, counted as 1 issue) | Nimbus Demo 011 and Nimbus Demo 012 |
+
+Also expected: `PAY_OUTLIER` (warning) for Nimbus Demo 008, whose approved salary rises 40% this month, and `STALE_BANK` warnings from the seeded verification dates.
+
+Optional 4th story: run the seed with `SEED_PLANT_SALARY_ISSUE=true` (for example `SEED_PLANT_SALARY_ISSUE=true pnpm db:reset`) to leave that +40% change unapproved, which adds `UNAPPROVED_SALARY_CHANGE` (critical). Default is `false`, so the script's "3 critical flags" holds.
+
+Run the payroll part right after `pnpm db:reset`: importing the demo files adds about 100 employees without bank details, which adds `MISSING_BANK` flags.
+
 ## Script
 
 | Time | Screen | Say | Show |
@@ -38,7 +54,7 @@ Expected batch summary (tune fixtures until these hold): about 136 rows read, ab
 | 1:00 | Review queue | "Each value shows where it came from. HR picks, and every merge can be undone." | Resolve one item |
 | 1:15 | Employee phone view (Esha) | "Esha requests leave from her phone." | Submit 2-day leave |
 | 1:25 | Outbox | "Her manager is on leave, so it went to his delegate, with a one-tap link." | Tap Approve link, no login |
-| 1:45 | Payroll check (Pooja) | "Before payroll, we check the inputs." | Run check: 3 critical flags |
+| 1:45 | Payroll check (Pooja) | "Before payroll, we check the inputs." | Run check: 3 critical issues (4 flags) |
 | 2:05 | Flags | "Unrecorded absence, a joiner with no bank account, two people sharing one account. Export is blocked until they're fixed." | Click a flag's fix link |
 | 2:20 | Manager tries salary | "Manoj tries to see a teammate's salary." | 403 message |
 | 2:30 | Esha's Who viewed my data | "And Esha can see that attempt. No spreadsheet can do that." | Denied row visible |

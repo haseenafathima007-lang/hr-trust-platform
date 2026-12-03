@@ -60,7 +60,8 @@ async function seed() {
       })
       .throwOnError();
     const pan = "ZZZZZ" + String(i + 1).padStart(4, "0") + "Z",
-      bank = "000000000" + number,
+      // Planted DUPLICATE_BANK: DEMO-012 shares DEMO-011's bank account (see docs/DEMO_SCRIPT.md).
+      bank = "000000000" + (i === 11 ? "011" : number),
       aadhaar = "000000000" + number;
     await client
       .from("employee_sensitive")
@@ -104,17 +105,6 @@ async function seed() {
         { onConflict: "employee_id,field_name" },
       )
       .throwOnError();
-    await client
-      .from("salary_records")
-      .upsert({
-        id,
-        org_id: org,
-        employee_id: id,
-        effective_from: "2025-01-01",
-        gross_enc: encryptField(String(30000 + i * 100)),
-        basic_enc: encryptField("20000"),
-      })
-      .throwOnError();
     // This year and next, so demo requests that cross the new year still have a balance.
     const thisYear = new Date().getUTCFullYear();
     for (const t of types.data)
@@ -150,8 +140,162 @@ async function seed() {
         .throwOnError();
     }
   }
-  console.log("Seeded Nimbus Retail: 25 employees and 5 demo logins.");
+  await seedPayrollInputs(client);
+  console.log(
+    "Seeded Nimbus Retail: 25 employees, 1 new joiner and 5 demo logins.",
+  );
 }
+// ---------- payroll inputs (Phase 5 demo) ----------
+
+const JOINER = employeeId(25);
+const HR = employeeId(1);
+const ESHA = employeeId(4);
+const OUTLIER = employeeId(7);
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Today's date in India. */
+function istToday() {
+  return isoDay(new Date(Date.now() + 330 * 60_000));
+}
+function monthStart(offset = 0) {
+  const [y, m] = istToday().split("-").map(Number) as [number, number];
+  const d = new Date(Date.UTC(y, m - 1 + offset, 1));
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-01`;
+}
+
+/**
+ * Attendance for this month (mostly present), 3 months of approved salary history, a new joiner
+ * with no bank details or PAN, and Esha absent 2 working days with no leave. With the bank account
+ * shared by DEMO-011 and DEMO-012 this gives exactly 3 critical stories. Set
+ * SEED_PLANT_SALARY_ISSUE=true to add a 4th: an unapproved +40% salary change this month.
+ */
+async function seedPayrollInputs(client: ReturnType<typeof createAdminClient>) {
+  const plantSalaryIssue = process.env.SEED_PLANT_SALARY_ISSUE === "true";
+  const thisMonth = monthStart(0);
+  const today = istToday();
+  const holidays = new Set(
+    (
+      (
+        await client
+          .from("holidays")
+          .select("date")
+          .eq("org_id", org)
+          .throwOnError()
+      ).data ?? []
+    ).map((h) => h.date),
+  );
+  const working: string[] = [];
+  for (
+    let d = new Date(`${thisMonth}T00:00:00Z`);
+    isoDay(d).slice(0, 7) === thisMonth.slice(0, 7);
+    d.setUTCDate(d.getUTCDate() + 1)
+  ) {
+    const day = isoDay(d);
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6 && !holidays.has(day))
+      working.push(day);
+  }
+  // Up to today, but always at least the first two working days so Esha's absences exist.
+  const recorded = working.filter((d, i) => d <= today || i < 2);
+  const dept = (
+    await client
+      .from("departments")
+      .select("id")
+      .eq("org_id", org)
+      .eq("name", "Store North")
+      .single()
+      .throwOnError()
+  ).data;
+
+  // New joiner this month: no employee_sensitive row (MISSING_BANK critical, JOINER_NO_DOCS warning).
+  await client
+    .from("employees")
+    .upsert({
+      id: JOINER,
+      org_id: org,
+      employee_code: "DEMO-026",
+      full_name: "Jaya Joiner",
+      email: "jaya.joiner@example.com",
+      phone: "+919000000026",
+      department_id: dept?.id ?? null,
+      manager_id: HR,
+      date_of_joining: working[0] ?? thisMonth,
+    })
+    .throwOnError();
+
+  const people = [
+    ...Array.from({ length: 25 }, (_, i) => employeeId(i)),
+    JOINER,
+  ];
+  await client
+    .from("attendance")
+    .upsert(
+      people.flatMap((emp) =>
+        recorded.map((date, i) => ({
+          org_id: org,
+          employee_id: emp,
+          date,
+          status: (emp === ESHA && i < 2 ? "absent" : "present") as
+            "absent" | "present",
+          source: "system" as const,
+        })),
+      ),
+      { onConflict: "employee_id,date" },
+    )
+    .throwOnError();
+
+  // Salary: the 3 previous months for everyone (approved by HR), the joiner from this month.
+  const salaryId = (i: number, m: number) =>
+    `30000000-0000-4000-8${m}00-${String(i + 1).padStart(12, "0")}`;
+  const rows = [];
+  for (let i = 0; i < 25; i++) {
+    const gross = 30000 + i * 100;
+    for (const m of [1, 2, 3])
+      rows.push({
+        id: salaryId(i, m),
+        org_id: org,
+        employee_id: employeeId(i),
+        effective_from: monthStart(-m),
+        gross_enc: encryptField(String(gross)),
+        basic_enc: encryptField("20000"),
+        approved_by: HR,
+        approval_ref: "Demo seed",
+      });
+  }
+  // +40% this month for DEMO-008: approved by default (PAY_OUTLIER warning only); unapproved when planted.
+  rows.push({
+    id: salaryId(7, 0),
+    org_id: org,
+    employee_id: OUTLIER,
+    effective_from: thisMonth,
+    gross_enc: encryptField(String(Math.round((30000 + 7 * 100) * 1.4))),
+    basic_enc: encryptField("28000"),
+    approved_by: plantSalaryIssue ? null : HR,
+    approval_ref: plantSalaryIssue ? null : "Demo seed",
+  });
+  rows.push({
+    id: salaryId(25, 0),
+    org_id: org,
+    employee_id: JOINER,
+    effective_from: thisMonth,
+    gross_enc: encryptField("28000"),
+    basic_enc: encryptField("18000"),
+    approved_by: HR,
+    approval_ref: "Offer letter",
+  });
+  // Phase 1 stored one record per employee with id = employee id; replace it with the history above.
+  await client
+    .from("salary_records")
+    .delete()
+    .eq("org_id", org)
+    .in(
+      "id",
+      Array.from({ length: 25 }, (_, i) => employeeId(i)),
+    )
+    .throwOnError();
+  await client.from("salary_records").upsert(rows).throwOnError();
+}
+
 void seed().catch(() => {
   console.error("Demo seed failed");
   process.exitCode = 1;

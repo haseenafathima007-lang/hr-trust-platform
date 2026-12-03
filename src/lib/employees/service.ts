@@ -456,6 +456,46 @@ export async function getProfile(
         ]
       : []),
   ];
+  // Salary (SECURITY_MODEL §3: M RV for hr, admin and payroll; nothing for the employee or manager).
+  const salary: ProfileField[] = [];
+  if (staff || ctx.role === "payroll") {
+    const latest = await ctx.supabase
+      .from("salary_records")
+      .select("effective_from,approved_by")
+      .eq("employee_id", employeeId)
+      .order("effective_from", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    fromDb(latest.error, "Salary");
+    const base = {
+      masked: false,
+      source: null,
+      verifiedAt: null,
+      freshness: null,
+      editable: false,
+      changeRequestable: false,
+      pendingChange: false,
+    };
+    salary.push(
+      {
+        ...base,
+        field: "gross",
+        label: "Monthly gross (payroll input)",
+        value: latest.data ? "Hidden (salary)" : null,
+        masked: true,
+        revealable: !!latest.data,
+      },
+      {
+        ...base,
+        field: "salary_change",
+        label: "Latest salary record",
+        value: latest.data
+          ? `Effective ${latest.data.effective_from} · ${latest.data.approved_by ? "approved" : "NOT approved"}`
+          : null,
+        revealable: false,
+      },
+    );
+  }
   const score = recordScore(
     freshness.map((f) => ({ field: f.field_name, verifiedAt: f.verified_at })),
     now,
@@ -474,6 +514,7 @@ export async function getProfile(
       ...(identity.length
         ? [{ title: "Identity and Bank", fields: identity }]
         : []),
+      ...(salary.length ? [{ title: "Salary", fields: salary }] : []),
     ],
   };
 }

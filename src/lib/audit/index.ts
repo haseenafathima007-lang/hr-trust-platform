@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/db/types";
 import { createAdminClient } from "@/lib/db/admin";
 import { z } from "zod";
+import { AppError } from "@/lib/http";
 type Client = SupabaseClient<Database>;
 type Event = { supabase: Client; orgId: string; actorId: string };
 export async function writeAudit(
@@ -86,4 +87,80 @@ export async function readAuditedCiphertext(e: {
       z.object({ status: z.literal("allowed"), cipher: z.string().nullable() }),
     ])
     .parse(data);
+}
+
+async function verifiedUserId(supabase: Client): Promise<string> {
+  const user = await supabase.auth.getUser();
+  if (user.error || !user.data.user)
+    throw new AppError("UNAUTHENTICATED", "Sign in required", 401);
+  return user.data.user.id;
+}
+
+function payrollError(error: { code?: string; message: string }): never {
+  if (error.code === "42501")
+    throw new AppError("FORBIDDEN", "Access denied", 403);
+  if (error.code === "P0002")
+    throw new AppError("NOT_FOUND", "Payroll check not found", 404);
+  if (error.code === "55000")
+    throw new AppError("CONFLICT", error.message, 409);
+  if (error.code === "22023")
+    throw new AppError("VALIDATION_FAILED", error.message, 422);
+  throw new AppError("INTERNAL", "Payroll read failed", 500);
+}
+
+/**
+ * Salary ciphertext for the pre-payroll outlier check. The user is verified by Supabase Auth here;
+ * the database checks their role and writes one access_log row for the run. Server only.
+ */
+export async function readPayrollSalaryHistory(
+  supabase: Client,
+  period: string,
+) {
+  const { data, error } = await createAdminClient().rpc(
+    "payroll_salary_history",
+    {
+      p_user: await verifiedUserId(supabase),
+      p_period: period,
+    },
+  );
+  if (error) payrollError(error);
+  return data ?? [];
+}
+
+/**
+ * Completes the signed-in operator's own running check with the server-computed stats and
+ * signature, and writes the 'payroll_check_run' audit entry. Browser sessions cannot update checks
+ * (0016), so a check's summary always comes from this server path. Server only.
+ */
+export async function completePayrollCheck(
+  supabase: Client,
+  checkId: string,
+  stats: Record<string, unknown>,
+  signature: string,
+) {
+  const { error } = await createAdminClient().rpc("payroll_complete_check", {
+    p_user: await verifiedUserId(supabase),
+    p_check: checkId,
+    p_stats: stats as Json,
+    p_signature: signature,
+  });
+  if (error) payrollError(error);
+}
+
+/**
+ * Export ciphertext for a finished, unblocked check. The database refuses while critical flags are
+ * unresolved and writes one access_log 'export' row per employee in the same transaction. Server only.
+ */
+export async function readPayrollExportRows(
+  supabase: Client,
+  checkId: string,
+  format: "generic" | "tally",
+) {
+  const { data, error } = await createAdminClient().rpc("payroll_export_rows", {
+    p_user: await verifiedUserId(supabase),
+    p_check: checkId,
+    p_format: format,
+  });
+  if (error) payrollError(error);
+  return data ?? [];
 }

@@ -3,15 +3,25 @@ import { LeaveForm } from "@/components/leave/LeaveForm";
 import { StatusChip } from "@/components/leave/StatusChip";
 import { PageHeader } from "@/components/ingest/ui";
 import { istToday } from "@/lib/approvals/dates";
-import { formatRange, plural } from "@/lib/approvals/format";
-import { leaveFormData, listLeave } from "@/lib/approvals/service";
+import { formatDate, formatRange, plural } from "@/lib/approvals/format";
+import { leaveFor, leaveFormData, listLeave } from "@/lib/approvals/service";
+import { z } from "zod";
 import { pageEmployeeContext } from "@/lib/employees/context";
 
-export default async function LeavePage() {
+export default async function LeavePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ employee?: string }>;
+}) {
   const ctx = await pageEmployeeContext();
-  const [form, mine] = await Promise.all([
+  // Payroll "Fix" links land here with ?employee=…; RLS decides whether the caller may see them.
+  const requested = z.uuid().safeParse((await searchParams).employee);
+  const [form, mine, other] = await Promise.all([
     leaveFormData(ctx),
     listLeave(ctx, "mine"),
+    requested.success && requested.data !== ctx.employeeId
+      ? leaveFor(ctx, requested.data).catch(() => null)
+      : Promise.resolve(null),
   ]);
   const approver = ["manager", "hr", "admin"].includes(ctx.role);
   return (
@@ -38,6 +48,33 @@ export default async function LeavePage() {
           </div>
         }
       />
+      {other ? (
+        <section
+          aria-labelledby="other-heading"
+          className="mb-8 rounded-lg border border-amber-300 bg-amber-50 p-4"
+        >
+          <h2 id="other-heading" className="text-lg font-semibold">
+            Leave and attendance: {other.name}
+          </h2>
+          <p className="mt-2">
+            {other.absences.length
+              ? `Marked absent this month on ${other.absences.map(formatDate).join(", ")}.`
+              : "No absences recorded this month."}{" "}
+            Record approved leave for those days, or correct the attendance,
+            then run the pre-payroll check again.
+          </p>
+          <ul className="mt-3 space-y-1 text-sm">
+            {other.requests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-2">
+                <Link href={`/leave/${r.id}`} className="underline">
+                  {r.leaveType}: {formatRange(r.start_date, r.end_date)}
+                </Link>
+                <StatusChip status={r.status} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <LeaveForm
         types={form.types}
         balances={form.balances}
