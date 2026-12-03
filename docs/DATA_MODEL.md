@@ -224,7 +224,7 @@ Outbox of every message sent. In dev the console provider writes here and `/dev/
 ### access_log (append-only, hash-chained)
 `id bigserial PK, org_id, actor_id, subject_employee_id (nullable: null for refused report questions not tied to one person), field_name text, action access_action, reason text, created_at, prev_hash text, hash text`.
 
-Hash rule: `hash = sha256(prev_hash || canonical_json(row without hash fields))`. First row per org uses `prev_hash = 'GENESIS'`. Rows are written through `src/lib/audit/` with a per-org advisory lock so the chain stays linear.
+Hash rule: `hash = sha256(prev_hash || canonical_json(row without id, prev_hash or hash))`. First row per org uses `prev_hash = 'GENESIS'`. Rows are written through `src/lib/audit/` with a per-org advisory lock so the chain stays linear.
 
 ### offboarding
 `employee_id PK, org_id, exit_date, access_revoked_at, anonymize_after date, anonymized_at`.
@@ -245,13 +245,15 @@ No sensitive columns. Created with `security_invoker = true` so RLS of the calle
 | Table | employee | manager | hr / admin | payroll |
 | --- | --- | --- | --- | --- |
 | employees | own row | own + direct reports | all in org | all in org (read) |
-| employee_sensitive | own row (read) | none | all in org | all in org (read) |
+| employee_sensitive | own row (masked) | own row (masked) | all in org | all in org (read) |
 | salary_records | none | none | all in org | all in org (read) |
 | leave_requests | own | own + reports | all | read |
 | import_* / review_items | none | none | all | none |
-| payroll_* | none | none | all | all |
+| payroll_* | none | none | all | run checks and export; overrides require HR/admin and a written reason |
 | audit_log | none | none | read | none |
-| access_log | rows where subject = self (read) | same | read all | none |
+| access_log | rows where subject = self (read) | same | read all | own subject rows |
 | policy_rules | read | read | all | read |
 
 Write policies are stricter than read: employees cannot update `employees` directly; self-service edits go through server actions that validate and create `change_requests` where required. No role has UPDATE or DELETE on `audit_log` or `access_log`.
+
+Private employee fields are available only through a role-checked database function. Salary amounts have a fixed mask. Canonical log JSON uses PostgreSQL jsonb text with UTC timestamps.

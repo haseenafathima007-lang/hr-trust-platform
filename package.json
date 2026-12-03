@@ -21,7 +21,9 @@
     "db:types": "supabase gen types typescript --local > src/lib/db/types.ts",
     "jobs:run": "tsx src/jobs/run-all.ts",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
-    "format": "prettier --write \"*.{json,mjs,ts}\" src tests"
+    "format": "prettier --write \"*.{json,mjs,ts}\" src tests",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "verify:full": "pnpm verify && pnpm test:integration"
   },
   "dependencies": {
     "next": "16.5.0",

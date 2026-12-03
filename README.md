@@ -57,7 +57,7 @@ pnpm install
 pnpm dev                          # http://localhost:3000
 ```
 
-Local Supabase, demo logins and seed data come in Phase 1.
+For the database tests, start Docker and run `pnpm db:start`, then `pnpm verify:full`. The HR Trust local API uses port 55321 and Postgres uses 55322. Integration tests create disposable tenants and refuse to truncate a database containing non-fixture organizations. Demo logins and application authentication come later in Phase 1.
 
 ## Common scripts
 

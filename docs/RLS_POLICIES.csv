@@ -1,0 +1,96 @@
+relation,policyname,cmd,roles,using_expression,with_check
+public.access_log,access_log_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND (has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]) OR (subject_employee_id = auth_employee_id())))",
+public.attendance,attendance_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.attendance,attendance_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.attendance,attendance_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND ((employee_id = auth_employee_id()) OR (has_role(VARIADIC ARRAY['manager'::app_role]) AND is_manager_of(employee_id)) OR has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role])))",
+public.attendance,attendance_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.audit_log,audit_log_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.change_requests,change_requests_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.change_requests,change_requests_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND ((employee_id = auth_employee_id()) OR has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role])))",
+public.change_requests,change_requests_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.delegations,delegations_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.delegations,delegations_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.delegations,delegations_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND (((auth_employee_id() = approver_id) OR (auth_employee_id() = delegate_id)) OR has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role])))",
+public.delegations,delegations_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.departments,departments_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.departments,departments_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.departments,departments_select_visible,SELECT,{authenticated},(org_id = auth_org_id()),
+public.departments,departments_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.employee_sensitive,employee_sensitive_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.employee_sensitive,employee_sensitive_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND ((employee_id = auth_employee_id()) OR has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role])))",
+public.employee_sensitive,employee_sensitive_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.employees,employees_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.employees,employees_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND ((id = auth_employee_id()) OR has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role]) OR (has_role(VARIADIC ARRAY['manager'::app_role]) AND is_manager_of(id))))",
+public.employees,employees_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.field_provenance,field_provenance_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.field_provenance,field_provenance_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.field_provenance,field_provenance_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND ((employee_id = auth_employee_id()) OR has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role])))",
+public.field_provenance,field_provenance_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.holidays,holidays_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.holidays,holidays_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.holidays,holidays_select_visible,SELECT,{authenticated},(org_id = auth_org_id()),
+public.holidays,holidays_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.import_batches,import_batches_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.import_batches,import_batches_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.import_batches,import_batches_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.import_batches,import_batches_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.import_files,import_files_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.import_files,import_files_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.import_files,import_files_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.import_files,import_files_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.import_rows,import_rows_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.import_rows,import_rows_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.import_rows,import_rows_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.import_rows,import_rows_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.leave_balances,leave_balances_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.leave_balances,leave_balances_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.leave_balances,leave_balances_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND ((employee_id = auth_employee_id()) OR (has_role(VARIADIC ARRAY['manager'::app_role]) AND is_manager_of(employee_id)) OR has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role])))",
+public.leave_balances,leave_balances_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.leave_requests,leave_requests_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.leave_requests,leave_requests_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.leave_requests,leave_requests_insert_self,INSERT,{authenticated},,((org_id = auth_org_id()) AND ((employee_id = auth_employee_id()) AND (status = 'submitted'::leave_status) AND (decided_by IS NULL) AND (decided_at IS NULL) AND (auto_rule_id IS NULL) AND (current_approver_id IS NULL) AND (escalation_level = 0)))
+public.leave_requests,leave_requests_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND ((employee_id = auth_employee_id()) OR (has_role(VARIADIC ARRAY['manager'::app_role]) AND is_manager_of(employee_id)) OR has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role])))",
+public.leave_requests,leave_requests_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.leave_types,leave_types_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.leave_types,leave_types_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.leave_types,leave_types_select_visible,SELECT,{authenticated},(org_id = auth_org_id()),
+public.leave_types,leave_types_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.merge_log,merge_log_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.merge_log,merge_log_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.merge_log,merge_log_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.merge_log,merge_log_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.nudges,nudges_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.nudges,nudges_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.nudges,nudges_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND ((employee_id = auth_employee_id()) OR has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role])))",
+public.nudges,nudges_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.offboarding,offboarding_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.offboarding,offboarding_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.offboarding,offboarding_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.offboarding,offboarding_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.organizations,organizations_select_visible,SELECT,{authenticated},(id = auth_org_id()),
+public.payroll_checks,payroll_checks_insert_operators,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role]))"
+public.payroll_checks,payroll_checks_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role]))",
+public.payroll_checks,payroll_checks_update_operators,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role]))"
+public.payroll_exports,payroll_exports_insert_operators,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role]))"
+public.payroll_exports,payroll_exports_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role]))",
+public.payroll_flags,payroll_flags_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.payroll_flags,payroll_flags_insert_payroll,INSERT,{authenticated},,((org_id = auth_org_id()) AND (has_role(VARIADIC ARRAY['payroll'::app_role]) AND (NOT resolved) AND (overridden_by IS NULL)))
+public.payroll_flags,payroll_flags_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role]))",
+public.payroll_flags,payroll_flags_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.policy_rules,policy_rules_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.policy_rules,policy_rules_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.policy_rules,policy_rules_select_visible,SELECT,{authenticated},(org_id = auth_org_id()),
+public.policy_rules,policy_rules_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.profiles,profiles_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND ((id = auth.uid()) OR has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role])))",
+public.report_queries,report_queries_insert_self,INSERT,{authenticated},,((org_id = auth_org_id()) AND (actor_id = auth_employee_id()))
+public.report_queries,report_queries_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND (has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]) OR (actor_id = auth_employee_id())))",
+public.review_items,review_items_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.review_items,review_items_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.review_items,review_items_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.review_items,review_items_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.salary_records,salary_records_delete_hr_admin,DELETE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",
+public.salary_records,salary_records_insert_hr_admin,INSERT,{authenticated},,"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+public.salary_records,salary_records_select_visible,SELECT,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role, 'payroll'::app_role]))",
+public.salary_records,salary_records_update_hr_admin,UPDATE,{authenticated},"((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))","((org_id = auth_org_id()) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+storage.objects,imports_insert_hr_admin,INSERT,{authenticated},,"((bucket_id = 'imports'::text) AND ((storage.foldername(name))[1] = (auth_org_id())::text) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))"
+storage.objects,imports_select_hr_admin,SELECT,{authenticated},"((bucket_id = 'imports'::text) AND ((storage.foldername(name))[1] = (auth_org_id())::text) AND has_role(VARIADIC ARRAY['hr'::app_role, 'admin'::app_role]))",

@@ -10,13 +10,13 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 - [x] Provider interfaces stubbed: `src/lib/ai`, `src/lib/notify`
 
 ## Phase 1: Data foundation, auth and access
-- [ ] Migrations for all tables in `docs/DATA_MODEL.md`
-- [ ] RLS policies and helper functions
+- [x] Migrations for all tables in `docs/DATA_MODEL.md`
+- [x] RLS policies and helper functions
 - [ ] Crypto module (AES-GCM, HMAC, tokens) with tests
 - [ ] Hash-chained audit and access log writers with tests
 - [ ] Supabase Auth login and role-aware layout
 - [ ] Seed: demo org and 5 demo users
-- [ ] RLS integration tests per role
+- [x] RLS integration tests per role
 
 ## Phase 2: Ingestion and review queue
 - [ ] Upload and batch creation

@@ -42,7 +42,7 @@
 | Salary | — | — | M RV W | M RV |
 | Leave requests | R W (own) | R + approve | R W | R |
 | Attendance | R | R | R W | R |
-| Own access log | R | R (own) | R (all) | — |
+| Own access log | R | R (own) | R (all) | R (own) |
 
 "Self" always means the employee linked to the signed-in profile.
 
