@@ -80,6 +80,8 @@ Action notes: viewing `/a/:token` never consumes the link. Nudge choices are `co
 | POST | `/api/payroll/flags/:id/override` | hr | `{ reason }` |
 | GET | `/api/payroll/checks/:id/export?format=generic|tally` | payroll | CSV download, blocked if open critical flags |
 
+Payroll notes: roles payroll, hr and admin (manager and employee get 403). `POST /api/payroll/checks` returns `{ id, period, stats }`; each run is a new check. `GET /api/payroll/checks` lists history. Export returns 409 with the number of blocking critical issues, or when the check's server signature does not verify; it responds with `Content-Disposition: attachment` and `Cache-Control: no-store`. Day columns: `working_days` = weekdays minus holidays within the employee's active span; `present_days` counts `present` (half day = 0.5); `paid_leave_days` = approved non-LOP leave; `lop_days` = approved LOP leave plus `absent` working days without approved leave. Tally `Attendance Days` = present + paid leave. Cells that start with `=`, `+`, `-`, `@` or a tab get a leading apostrophe (CSV injection guard).
+
 Generic CSV columns: `employee_code, full_name, department, date_of_joining, date_of_exit, working_days, present_days, paid_leave_days, lop_days, monthly_gross, bank_account, ifsc, pan`.
 Tally CSV columns: `Employee Name, Employee Code, Department, Attendance Days, LOP Days, Gross, Bank A/c No, IFSC`.
 Exports decrypt bank account, PAN and gross on the server, write one `access_log` row per employee with action `export`, and are never cached.

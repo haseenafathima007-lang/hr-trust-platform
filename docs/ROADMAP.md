@@ -43,10 +43,10 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 - [x] Request timeline
 
 ## Phase 5: Pre-payroll check and export
-- [ ] All 8 check rules
-- [ ] Payroll readiness page with fix links
-- [ ] Overrides with reason
-- [ ] Generic and Tally CSV export with logging
+- [x] All 8 check rules
+- [x] Payroll readiness page with fix links
+- [x] Overrides with reason
+- [x] Generic and Tally CSV export with logging
 
 ## Phase 6: Privacy features
 - [ ] Who viewed my data page

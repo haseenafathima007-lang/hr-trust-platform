@@ -6,7 +6,7 @@ import { ok, withHandler } from "@/lib/http";
 type Params = { params: Promise<{ id: string }> };
 
 const BodySchema = z.object({
-  field: z.enum(["pan", "aadhaar", "bank_account"]),
+  field: z.enum(["pan", "aadhaar", "bank_account", "gross"]),
   reason: z.string().trim().min(10).max(500),
 });
 

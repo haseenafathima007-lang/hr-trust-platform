@@ -232,10 +232,21 @@ Used for approval links and nudge links.
 `id, org_id, employee_id, effective_from date, gross_enc, basic_enc, approved_by uuid null, approval_ref text, created_at`.
 
 ### payroll_checks
-`id, org_id, period date (first of month), status ('running'|'done'), stats jsonb, created_by, created_at`.
+`id, org_id, period date (first of month), status ('running'|'done'), stats jsonb, signature text, created_by, created_at`. `stats` = `{ employees, clean, critical, warning, critical_issues, by_code }`. `signature` is the server's HMAC over the check identity and flag count; export refuses a check without a valid one (migration 0015).
 
 ### payroll_flags
-`id, org_id, check_id, employee_id, code text, severity flag_severity, message text, fix_url text, resolved bool, override_reason text, overridden_by uuid, created_at`.
+`id, org_id, check_id, employee_id, code text, severity flag_severity, message text, fix_url text, issue_key text, resolved bool, override_reason text, overridden_by uuid, created_at`. `issue_key` groups flags that are one problem (both people sharing a bank account). Flags are resolved only through `override_payroll_flag()` (HR/admin, reason ≥ 15 characters); there is no direct UPDATE.
+
+### Payroll functions (migrations 0015, 0016)
+| Function | Caller | Purpose |
+| --- | --- | --- |
+| `payroll_check_inputs(period)` | hr, admin, payroll | Employees active in the period with bank/IFSC/PAN presence, keyed bank hash and bank `verified_at` (no plaintext, no ciphertext) |
+| `payroll_salary_history(user, period)` | service role via `src/lib/audit` | Salary ciphertext for PAY_OUTLIER; one `access_log` row per run |
+| `payroll_export_rows(user, check, format)` | service role via `src/lib/audit` | Refuses while unresolved critical flags exist; writes one `access_log` `export` row per employee and the `payroll_exports` row |
+| `override_payroll_flag(flag, reason)` | hr, admin | PAY-4 override, audit-logged |
+| `payroll_complete_check(user, check, stats, signature)` | service role via `src/lib/audit` | Marks the operator's own running check done with server-computed stats and signature; writes the `payroll_check_run` audit entry |
+
+Write paths (0016): browser sessions may insert only a new `running`, unsigned check of their own and unresolved flags into it. They cannot update checks or insert `payroll_exports` rows, so a check's summary and the export history come only from the server.
 
 ### payroll_exports
 `id, org_id, check_id, format ('generic'|'tally'), row_count int, created_by, created_at`.

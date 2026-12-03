@@ -242,29 +242,42 @@ for (const role of roles) {
 }
 
 test("payroll cannot override flags and HR must supply a reason", async () => {
+  // Since migration 0015 no role updates payroll_flags directly; HR/admin override through
+  // override_payroll_flag(), which requires a reason of at least 15 characters (PAY-4).
   const payload = {
     resolved: true,
     overridden_by: actors.hr.employee,
     override_reason: "Reviewed fixture",
   };
-  const payroll = await actors.payroll.client
-    .from("payroll_flags")
-    .update(payload)
-    .eq("org_id", org)
-    .select("id");
-  expect(payroll.data).toEqual([]);
-  const missing = await actors.hr.client
-    .from("payroll_flags")
-    .update({ ...payload, override_reason: " " })
-    .eq("org_id", org);
-  expect(missing.error?.code).toBe("23514");
-  const approved = await actors.hr.client
-    .from("payroll_flags")
-    .update(payload)
-    .eq("org_id", org)
-    .select("id");
+  for (const role of ["payroll", "hr"] as const) {
+    const direct = await actors[role].client
+      .from("payroll_flags")
+      .update(payload)
+      .eq("org_id", org)
+      .select("id");
+    expect(direct.error?.code, role).toBe("42501");
+  }
+  const flag = sql(
+    `select id from payroll_flags where org_id='${org}' limit 1`,
+  );
+  const byPayroll = await actors.payroll.client.rpc("override_payroll_flag", {
+    p_flag: flag,
+    p_reason: "Reviewed by payroll team",
+  });
+  expect(byPayroll.error?.code).toBe("42501");
+  const missing = await actors.hr.client.rpc("override_payroll_flag", {
+    p_flag: flag,
+    p_reason: " ",
+  });
+  expect(missing.error?.code).toBe("22023");
+  const approved = await actors.hr.client.rpc("override_payroll_flag", {
+    p_flag: flag,
+    p_reason: "Reviewed fixture with the store",
+  });
   expect(approved.error).toBeNull();
-  expect(approved.data).toHaveLength(1);
+  expect(sql(`select resolved from payroll_flags where id='${flag}'`)).toBe(
+    "t",
+  );
 });
 
 test("anonymous users have no privileges on application tables or reporting views", () => {

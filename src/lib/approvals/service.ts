@@ -391,3 +391,40 @@ export async function setPolicyActive(
   if (!data?.length) throw new AppError("NOT_FOUND", "Policy not found", 404);
   return { id, active };
 }
+
+/** For payroll "Fix" links (/leave?employee=…): one employee's absences this month and their leave. */
+export async function leaveFor(ctx: ApprovalContext, employeeId: string) {
+  const id = z.uuid().parse(employeeId);
+  if (ctx.role === "employee" && id !== ctx.employeeId)
+    throw new AppError("NOT_FOUND", "Employee not found", 404);
+  const person = await ctx.supabase
+    .from("employees")
+    .select("id,full_name")
+    .eq("org_id", ctx.orgId)
+    .eq("id", id)
+    .maybeSingle();
+  fromDb(person.error, "Employee");
+  if (!person.data) throw new AppError("NOT_FOUND", "Employee not found", 404);
+  const monthStart = `${istToday().slice(0, 7)}-01`;
+  const [requests, absences] = await Promise.all([
+    ctx.supabase
+      .from("leave_requests")
+      .select(REQUEST_COLUMNS)
+      .eq("employee_id", id)
+      .order("start_date", { ascending: false })
+      .limit(50),
+    ctx.supabase
+      .from("attendance")
+      .select("date,status")
+      .eq("employee_id", id)
+      .gte("date", monthStart)
+      .in("status", ["absent"])
+      .order("date"),
+  ]);
+  fromDb(requests.error ?? absences.error, "Leave");
+  return {
+    name: person.data.full_name,
+    requests: await decorate(ctx, requests.data ?? []),
+    absences: (absences.data ?? []).map((a) => a.date),
+  };
+}

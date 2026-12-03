@@ -651,14 +651,14 @@ isOneToOne: false
                   ]
                 },"payroll_checks": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"org_id": string,"period": string,"stats": Json | null,"status": string
+                    "created_at": string,"created_by": string | null,"id": string,"org_id": string,"period": string,"signature": string | null,"stats": Json | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"org_id": string,"period": string,"stats"?: Json | null,"status": string
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"org_id": string,"period": string,"signature"?: string | null,"stats"?: Json | null,"status": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"org_id"?: string,"period"?: string,"stats"?: Json | null,"status"?: string
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"org_id"?: string,"period"?: string,"signature"?: string | null,"stats"?: Json | null,"status"?: string
                   }
                   Relationships: [
                     {
@@ -709,14 +709,14 @@ isOneToOne: false
                   ]
                 },"payroll_flags": {
                   Row: {
-                    "check_id": string,"code": string,"created_at": string,"employee_id": string,"fix_url": string | null,"id": string,"message": string | null,"org_id": string,"overridden_by": string | null,"override_reason": string | null,"resolved": boolean,"severity": Database["public"]['Enums']["flag_severity"]
+                    "check_id": string,"code": string,"created_at": string,"employee_id": string,"fix_url": string | null,"id": string,"issue_key": string | null,"message": string | null,"org_id": string,"overridden_by": string | null,"override_reason": string | null,"resolved": boolean,"severity": Database["public"]['Enums']["flag_severity"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "check_id": string,"code": string,"created_at"?: string,"employee_id": string,"fix_url"?: string | null,"id"?: string,"message"?: string | null,"org_id": string,"overridden_by"?: string | null,"override_reason"?: string | null,"resolved"?: boolean,"severity": Database["public"]['Enums']["flag_severity"]
+                    "check_id": string,"code": string,"created_at"?: string,"employee_id": string,"fix_url"?: string | null,"id"?: string,"issue_key"?: string | null,"message"?: string | null,"org_id": string,"overridden_by"?: string | null,"override_reason"?: string | null,"resolved"?: boolean,"severity": Database["public"]['Enums']["flag_severity"]
                   }
                   Update: {
-                    "check_id"?: string,"code"?: string,"created_at"?: string,"employee_id"?: string,"fix_url"?: string | null,"id"?: string,"message"?: string | null,"org_id"?: string,"overridden_by"?: string | null,"override_reason"?: string | null,"resolved"?: boolean,"severity"?: Database["public"]['Enums']["flag_severity"]
+                    "check_id"?: string,"code"?: string,"created_at"?: string,"employee_id"?: string,"fix_url"?: string | null,"id"?: string,"issue_key"?: string | null,"message"?: string | null,"org_id"?: string,"overridden_by"?: string | null,"override_reason"?: string | null,"resolved"?: boolean,"severity"?: Database["public"]['Enums']["flag_severity"]
                   }
                   Relationships: [
                     {
@@ -1062,6 +1062,43 @@ isOneToOne: false
               "created_at": string,"days": number,"employee_id": string,"employee_name": string,"end_date": string,"escalation_level": number,"id": string,"leave_type": string,"reason": string,"start_date": string,"status": Database["public"]['Enums']["leave_status"]
             }[]
                            },
+"override_payroll_flag":
+{ Args: { "p_flag": string,"p_reason": string }; Returns: undefined
+                           },
+"payroll_check_inputs":
+{ Args: { "p_period": string }; Returns: {
+              "bank_account_hash": string,"bank_verified_at": string,"date_of_exit": string,"date_of_joining": string,"department": string,"employee_code": string,"employee_id": string,"full_name": string,"has_bank": boolean,"has_ifsc": boolean,"has_pan": boolean,"status": Database["public"]['Enums']["employee_status"]
+            }[]
+                           },
+"payroll_complete_check":
+{ Args: { "p_check": string,"p_signature": string,"p_stats": Json,"p_user": string }; Returns: undefined
+                           },
+"payroll_export_rows":
+{ Args: { "p_check": string,"p_format": string,"p_user": string }; Returns: {
+              "bank_account_enc": string,"date_of_exit": string,"date_of_joining": string,"department": string,"employee_code": string,"employee_id": string,"full_name": string,"gross_enc": string,"ifsc": string,"pan_enc": string
+            }[]
+                           },
+"payroll_operator":
+{ Args: { "p_user": string }; Returns: {
+              "created_at": string,
+"disabled": boolean,
+"employee_id": string | null,
+"id": string,
+"org_id": string,
+"preferred_channel": Database["public"]['Enums']["notify_channel"],
+"role": Database["public"]['Enums']["app_role"]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"payroll_salary_history":
+{ Args: { "p_period": string,"p_user": string }; Returns: {
+              "approved_by": string,"effective_from": string,"employee_id": string,"gross_enc": string
+            }[]
+                           },
 "policy_rule_valid":
 { Args: { "rule": Json }; Returns: boolean
                            },
@@ -1074,6 +1111,9 @@ isOneToOne: false
 { Args: { "p_assigned_before": string,"p_request": string }; Returns: boolean
                            },
 "require_ingest_role":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"require_payroll_role":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "submit_leave":
