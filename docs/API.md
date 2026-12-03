@@ -27,7 +27,7 @@ Roles in brackets are the minimum required. RLS still applies.
 | POST | `/api/review/:itemId/resolve` | hr | Body `{ resolution: "linked"|"created"|"discarded", fieldChoices?: { field: "existing"|"incoming" } }` |
 | POST | `/api/merges/:mergeId/undo` | hr | Reverse a merge |
 
-Ingestion notes: roles hr and admin. `POST /api/imports` takes multipart field `files` (repeatable; `.xlsx .csv .pdf .png .jpg`, ≤ 10 MB each, ≤ 20 files, content checked against the extension); rejections return 422 with `details: [{ index, code, message }]`. `GET .../mapping` also returns `files: [{ fileId, fileName, source, headers, sample }]` (sample masked by `maskSample`) and `scanFiles`. `PUT .../mapping` body `{ mapping: { fileId: { header: field | null } } }`, returns `{ batchId, stats }`; 409 if the batch was already processed. `GET /api/review` also accepts `batchId`. Undo returns 409 when the merge is not the employee's newest change or was a `create`. Stats: `{ rows_read, created, auto_linked, in_review, discarded, errors, duration_ms, open_review }`.
+Ingestion notes: roles hr and admin. `POST /api/imports` takes multipart field `files` (repeatable; `.xlsx .csv .pdf .png .jpg`, ≤ 10 MB each, ≤ 20 files, content checked against the extension); rejections return 422 with `details: [{ index, code, message }]`. `GET .../mapping` also returns `files: [{ fileId, fileName, source, headers, sample }]` (sample masked by `maskSample`) and `scanFiles`. `PUT .../mapping` body `{ mapping: { fileId: { header: field | null } } }`, returns `{ batchId, stats }`; 409 if the batch was already processed. `GET /api/review` also accepts `batchId`; each item's `conflicts` lists `{ field, existingSource, incomingSource }` only, with no values. Values appear on the item page, and reading them is written to the subject's access log. Undo returns 409 when the merge is not the employee's newest change or was a `create`. Stats: `{ rows_read, created, auto_linked, in_review, discarded, errors, duration_ms, open_review }`.
 
 ## Employees
 | Method | Path | Role | Purpose |
@@ -47,7 +47,13 @@ Ingestion notes: roles hr and admin. `POST /api/imports` takes multipart field `
 | GET | `/api/freshness/summary` | hr | Org score, distribution, stalest 20 records |
 | POST | `/api/freshness/nudge` | hr | Body `{ employeeIds, force? }`. Send nudges now; `force` skips the 7-day limit and is audit-logged |
 
-Employees notes: `GET /api/employees/:id` returns 404 (not 403) when RLS hides the record and sections `Work`, `Contact`, `Identity and Bank` filtered by role; sensitive values are `XXXX-XXXX-1234` only. `reveal` accepts `pan`, `aadhaar`, `bank_account`; every attempt is written to `access_log` (denied attempts return 403 after logging). `/api/employees/:id/access-log` and `/offboard` are Phase 6.
+Employees notes: `GET /api/employees/:id` returns 404 (not 403) when the caller may not see the record (the attempt is logged as `denied`, with no subject when the id is unknown) and sections `Work`, `Contact`, `Identity and Bank` filtered by role; sensitive values are `XXXX-XXXX-1234` only. `reveal` accepts `pan`, `aadhaar`, `bank_account`; every attempt is written to `access_log` (denied attempts return 403 after logging). `reveal` also accepts `gross` (hr, admin, payroll).
+
+Access log: `GET /api/employees/:id/access-log?filter=all|reveal|export|denied&before=&limit=` (self, hr, admin; others 403 after logging) returns `{ entries: [{ id, when, actorName, actorRole, field, fieldName, action, reason }], summary: { views, reveals, exports, denied }, nextBefore }`. Newest first; pass `nextBefore` as `before` for the next page. `summary` covers the last 30 days. `actorName` is "System" for jobs; `actorRole` is the actor's current role. `Cache-Control: no-store`.
+
+Offboard: `POST /api/employees/:id/offboard { exitDate: "YYYY-MM-DD" }` (hr, admin) returns `{ employeeId, exitDate, anonymizeAfter, payrollRetainUntil, retention }`. 422 for an invalid date, an exit before the joining date, or yourself; 409 once access has been revoked. Changing the date before then reschedules.
+
+Permission guard (PRV-3): these routes check `src/lib/auth/permissions.ts` (SECURITY_MODEL §3) and write an `access_log` `denied` row before refusing: employee profile GET and PATCH (others' records), reveal, change requests and their decisions, access log, offboard, payroll export, and every ingestion and review route.
 
 ## Leave and approvals
 | Method | Path | Role | Purpose |
@@ -70,7 +76,7 @@ Leave notes: `POST /api/leave` body `{ leaveType: "CL"|"SL"|"EL"|"LOP", startDat
 | GET | `/a/:token` | Page showing the action (approve/reject leave, confirm field) |
 | POST | `/api/actions/:token` | Body `{ choice, note?, newValue? }`. Validates hash, expiry, recipient, unused; applies; marks used |
 
-Action notes: viewing `/a/:token` never consumes the link. Nudge choices are `confirm` and `update`; updates to PAN, Aadhaar, bank account or IFSC create a change request. Errors: 404 invalid, 410 expired or revoked, 409 already used, 422 validation, 429 rate limited. Both paths send `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Cache-Control: no-store`. `POST /api/cron/freshness` returns `{ scanned, nudged }`.
+Action notes: viewing `/a/:token` never consumes the link. A link stops working (410) once its recipient has left (exited or disabled login), even if it was issued after the exit. Nudge choices are `confirm` and `update`; updates to PAN, Aadhaar, bank account or IFSC create a change request. Errors: 404 invalid, 410 expired or revoked, 409 already used, 422 validation, 429 rate limited. Both paths send `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Cache-Control: no-store`. `POST /api/cron/freshness` returns `{ scanned, nudged }`.
 
 ## Payroll inputs
 | Method | Path | Role | Purpose |
@@ -100,7 +106,7 @@ Exports decrypt bank account, PAN and gross on the server, write one `access_log
 ## Admin
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/admin/log-integrity` | admin | `{ auditLog: { ok, firstBrokenId }, accessLog: { ok, firstBrokenId } }` |
+| GET | `/api/admin/log-integrity` | admin | `{ auditLog: { ok, firstBrokenId, entries }, accessLog: { ok, firstBrokenId, entries }, checkedAt }`, recomputed in TypeScript with the admin's session |
 | PATCH | `/api/admin/users/:id/role` | admin | Change role |
 
 ## Cron
@@ -108,4 +114,4 @@ Exports decrypt bank account, PAN and gross on the server, write one `access_log
 | --- | --- | --- | --- |
 | POST | `/api/cron/escalations` | `Authorization: Bearer $CRON_SECRET` | Reminders and escalations |
 | POST | `/api/cron/freshness` | same | Nudges |
-| POST | `/api/cron/offboarding` | same | Revoke access, anonymize due records |
+| POST | `/api/cron/offboarding` | same | Revoke access, anonymize due records. Returns `{ revoked, rerouted, anonymized, failed }` |

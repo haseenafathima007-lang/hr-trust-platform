@@ -93,6 +93,13 @@ export async function verifyToken(
   if (row.used_at) return { ok: false, reason: "used" };
   if (new Date(row.expires_at).getTime() <= now.getTime())
     return { ok: false, reason: "expired" };
+  // A link stops working when its recipient has left, even one issued after the exit (PRV-5).
+  const active = await createAdminClient().rpc("employee_active", {
+    p_org: row.org_id,
+    p_employee: row.recipient_employee_id,
+  });
+  if (active.error) throw new Error("Token lookup failed");
+  if (!active.data) return { ok: false, reason: "revoked" };
   return { ok: true, token: row as ActionTokenRow };
 }
 

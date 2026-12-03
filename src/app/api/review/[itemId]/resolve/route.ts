@@ -8,7 +8,7 @@ type Params = { params: Promise<{ itemId: string }> };
 /** POST /api/review/:itemId/resolve { resolution, fieldChoices? }. */
 export const POST = withHandler(
   async (request: Request, { params }: Params) => {
-    const ctx = await requireIngestContext();
+    const ctx = await requireIngestContext("review_items");
     const itemId = z.uuid().parse((await params).itemId);
     const body = ResolveSchema.parse(await request.json());
     return ok(await resolveReview(ctx, itemId, body));

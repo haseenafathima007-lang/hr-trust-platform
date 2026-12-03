@@ -28,7 +28,9 @@ test("log verifier identifies a modified fixture row", async () => {
           after: { i },
         }),
       );
-    expect(await verifyChain({ admin, orgId, table: "audit_log" })).toEqual({
+    expect(
+      await verifyChain({ client: admin, orgId, table: "audit_log" }),
+    ).toMatchObject({
       ok: true,
       firstBrokenId: null,
     });
@@ -43,7 +45,9 @@ test("log verifier identifies a modified fixture row", async () => {
     sql(
       `update audit_log set action='fixture modification' where id=${ids[2]} and org_id='${orgId}'`,
     );
-    expect(await verifyChain({ admin, orgId, table: "audit_log" })).toEqual({
+    expect(
+      await verifyChain({ client: admin, orgId, table: "audit_log" }),
+    ).toMatchObject({
       ok: false,
       firstBrokenId: ids[2],
     });

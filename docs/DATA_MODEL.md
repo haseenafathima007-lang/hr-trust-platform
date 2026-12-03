@@ -282,7 +282,21 @@ Outbox of every message sent. In dev the console provider writes here and `/dev/
 Hash rule: `hash = sha256(prev_hash || canonical_json(row without id, prev_hash or hash))`. First row per org uses `prev_hash = 'GENESIS'`. Rows are written through `src/lib/audit/` with a per-org advisory lock so the chain stays linear.
 
 ### offboarding
-`employee_id PK, org_id, exit_date, access_revoked_at, anonymize_after date, anonymized_at`.
+`employee_id PK, org_id, exit_date, access_revoked_at, anonymize_after date, anonymized_at, payroll_retain_until date, scheduled_by uuid, created_at`. `anonymize_after` = exit date + `settings.retention.personalYears` (default 1); `payroll_retain_until` = exit date + `settings.retention.payrollYears` (default 8). Rows change only through `offboard_employee()` and the offboarding job (no direct INSERT, UPDATE or DELETE since migration 0017).
+
+### Privacy functions (migration 0017)
+| Function | Caller | Purpose |
+| --- | --- | --- |
+| `log_denied_access(user, subject, field, reason)` | service role via `src/lib/audit` | PRV-3: a refusal by the application guard. Unknown or other-tenant subjects are logged with a null subject |
+| `subject_access_log(subject, filter, limit, before)` | self, hr, admin | PRV-4: the subject's access log, newest first, with actor name and current role |
+| `subject_access_summary(subject, since)` | self, hr, admin | Counts of views, reveals, exports and denied attempts |
+| `offboard_employee(employee, exit, anonymize_after, payroll_until)` | hr, admin | PRV-5: sets `employees.date_of_exit`, upserts the offboarding row, audit-logged. Refuses yourself, an exit before joining, or an employee whose access was already revoked |
+| `offboarding_revoke_access(employee, today)` | service role (job) | On the exit date: status `exited`; revoke action tokens to or about the employee (including their leave requests' links); role `employee` and `disabled`; delete auth sessions; `access_revoked_at`; audit |
+| `offboarding_reroute_approvals(employee)` | service role (job) | After access is revoked: leave requests waiting on the leaver move to the next approver from `leave_route()`; old links revoked; `leave_rerouted` audit. The job sends the new approver fresh links |
+| `employee_active(org, employee)` | service role, and inside `leave_route()` | Active employee whose login (if any) is not disabled. `leave_route()` (redefined in 0017) skips a manager or delegate who is not active and falls back to HR; `verifyToken` refuses links whose recipient is not active |
+| `offboarding_anonymize(employee, today)` | service role (job) | After `anonymize_after`: name becomes "Former employee <first 8 of id>"; email, phone, address, date of birth, gender and emergency contact cleared; `employee_sensitive` keeps only `bank_account_hash`; change request values, matched import row values, merge snapshots and notifications sent to the employee are cleared. Leave, attendance and salary rows stay linked by id; logs are never touched |
+
+Hash chains are verified in TypeScript (`src/lib/audit/chain.ts`) using the same canonical JSON rules as the SQL writers; `first_broken_log()` remains as a SQL cross-check.
 
 ### report_queries
 `id, org_id, actor_id, question text, spec jsonb, allowed bool, created_at`.

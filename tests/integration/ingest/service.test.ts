@@ -154,7 +154,7 @@ describe("demo fixture batch", () => {
       expect(dump).not.toContain(secret);
   }, 60_000);
 
-  test("review queue lists masked conflicts with sources", async () => {
+  test("review queue lists conflicting fields and sources, never values; the item page shows masked values and logs the read", async () => {
     const items = await listReviewItems(ctx, { status: "open", batchId });
     expect(items.length).toBeGreaterThanOrEqual(4);
     const phone = items.find((i) =>
@@ -162,11 +162,28 @@ describe("demo fixture batch", () => {
     );
     expect(phone?.personName).toBeTruthy();
     expect(phone?.candidateName).toBeTruthy();
-    const bank = items
-      .flatMap((i) => i.conflicts)
-      .find((c) => c.field === "bank_account");
-    expect(bank?.existing).toMatch(/^XXXX-XXXX-\d{4}$/);
-    expect(bank?.incoming).toMatch(/^XXXX-XXXX-\d{4}$/);
+    // The list carries no existing or incoming values (PRV-4: reading them must be logged).
+    for (const c of items.flatMap((i) => i.conflicts))
+      expect(Object.keys(c).sort()).toEqual([
+        "existingSource",
+        "field",
+        "incomingSource",
+      ]);
+    const bankItem = items.find((i) =>
+      i.conflicts.some((c) => c.field === "bank_account"),
+    ) as (typeof items)[number];
+    const reads = () =>
+      Number(
+        sql(
+          `select count(*) from access_log where org_id='${org}' and subject_employee_id='${bankItem.candidateEmployeeId}' and action='view'`,
+        ),
+      );
+    const before = reads();
+    const detail = await getReviewItem(ctx, bankItem.id);
+    const bank = detail.rows.find((r) => r.field === "bank_account");
+    expect(bank?.existing?.value).toMatch(/^XXXX-XXXX-\d{4}$/);
+    expect(bank?.incoming.value).toMatch(/^XXXX-XXXX-\d{4}$/);
+    expect(reads()).toBeGreaterThan(before);
   });
 
   test("link with a field choice, then undo restores the exact previous employee state", async () => {

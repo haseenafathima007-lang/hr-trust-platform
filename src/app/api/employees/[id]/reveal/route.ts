@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { guardSubjectAccess } from "@/lib/auth/guard";
 import { revealSensitive } from "@/lib/crypto";
 import { requireEmployeeContext } from "@/lib/employees/context";
 import { ok, withHandler } from "@/lib/http";
@@ -19,6 +20,13 @@ export const POST = withHandler(
     const ctx = await requireEmployeeContext();
     const employeeId = z.uuid().parse((await params).id);
     const body = BodySchema.parse(await request.json());
+    // PRV-3: roles without reveal rights on this field are refused here and the attempt is logged.
+    await guardSubjectAccess({
+      session: ctx,
+      subjectEmployeeId: employeeId,
+      field: body.field,
+      need: "reveal",
+    });
     const value = await revealSensitive({
       supabase: ctx.supabase,
       actorId: ctx.employeeId,

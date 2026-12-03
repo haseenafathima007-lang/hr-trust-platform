@@ -611,14 +611,14 @@ isOneToOne: false
                   ]
                 },"offboarding": {
                   Row: {
-                    "access_revoked_at": string | null,"anonymize_after": string | null,"anonymized_at": string | null,"employee_id": string,"exit_date": string,"org_id": string
+                    "access_revoked_at": string | null,"anonymize_after": string | null,"anonymized_at": string | null,"created_at": string,"employee_id": string,"exit_date": string,"org_id": string,"payroll_retain_until": string | null,"scheduled_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_revoked_at"?: string | null,"anonymize_after"?: string | null,"anonymized_at"?: string | null,"employee_id": string,"exit_date": string,"org_id": string
+                    "access_revoked_at"?: string | null,"anonymize_after"?: string | null,"anonymized_at"?: string | null,"created_at"?: string,"employee_id": string,"exit_date": string,"org_id": string,"payroll_retain_until"?: string | null,"scheduled_by"?: string | null
                   }
                   Update: {
-                    "access_revoked_at"?: string | null,"anonymize_after"?: string | null,"anonymized_at"?: string | null,"employee_id"?: string,"exit_date"?: string,"org_id"?: string
+                    "access_revoked_at"?: string | null,"anonymize_after"?: string | null,"anonymized_at"?: string | null,"created_at"?: string,"employee_id"?: string,"exit_date"?: string,"org_id"?: string,"payroll_retain_until"?: string | null,"scheduled_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -633,6 +633,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "offboarding_scheduled_by_fkey"
+      columns: ["org_id","scheduled_by"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["org_id","id"]
     }
                   ]
                 },"organizations": {
@@ -972,6 +978,9 @@ isOneToOne: false
 "decide_leave_as":
 { Args: { "p_actor": string,"p_decision": string,"p_note": string,"p_request": string }; Returns: Database["public"]['Enums']["leave_status"]
                            },
+"employee_active":
+{ Args: { "p_employee": string,"p_org": string }; Returns: boolean
+                           },
 "employee_freshness_inputs":
 { Args: { "p_ids": (string)[] }; Returns: {
               "employee_id": string,"field_name": string,"full_name": string,"status": Database["public"]['Enums']["employee_status"],"verified_at": string
@@ -1052,6 +1061,9 @@ isOneToOne: false
 "leave_working_dates":
 { Args: { "p_end": string,"p_org": string,"p_start": string }; Returns: string[]
                            },
+"log_denied_access":
+{ Args: { "p_field": string,"p_reason": string,"p_subject": string,"p_user": string }; Returns: number
+                           },
 "masked_identifiers":
 { Args: { "target": string }; Returns: {
               "aadhaar_last4": string,"bank_account_last4": string,"pan_last4": string
@@ -1061,6 +1073,18 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"days": number,"employee_id": string,"employee_name": string,"end_date": string,"escalation_level": number,"id": string,"leave_type": string,"reason": string,"start_date": string,"status": Database["public"]['Enums']["leave_status"]
             }[]
+                           },
+"offboard_employee":
+{ Args: { "p_anonymize_after": string,"p_employee": string,"p_exit": string,"p_payroll_until": string }; Returns: undefined
+                           },
+"offboarding_anonymize":
+{ Args: { "p_employee": string,"p_today": string }; Returns: boolean
+                           },
+"offboarding_reroute_approvals":
+{ Args: { "p_employee": string }; Returns: string[]
+                           },
+"offboarding_revoke_access":
+{ Args: { "p_employee": string,"p_today": string }; Returns: boolean
                            },
 "override_payroll_flag":
 { Args: { "p_flag": string,"p_reason": string }; Returns: undefined
@@ -1110,11 +1134,24 @@ isOneToOne: false
 "remind_leave":
 { Args: { "p_assigned_before": string,"p_request": string }; Returns: boolean
                            },
+"require_access_log_reader":
+{ Args: { "p_subject": string }; Returns: string
+                           },
 "require_ingest_role":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "require_payroll_role":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"subject_access_log":
+{ Args: { "p_before"?: number,"p_filter"?: string,"p_limit"?: number,"p_subject": string }; Returns: {
+              "action": Database["public"]['Enums']["access_action"],"actor_name": string,"actor_role": Database["public"]['Enums']["app_role"],"created_at": string,"field_name": string,"id": number,"reason": string
+            }[]
+                           },
+"subject_access_summary":
+{ Args: { "p_since": string,"p_subject": string }; Returns: {
+              "denied": number,"exports": number,"reveals": number,"views": number
+            }[]
                            },
 "submit_leave":
 { Args: { "p_end": string,"p_reason": string,"p_start": string,"p_type_code": string }; Returns: Json

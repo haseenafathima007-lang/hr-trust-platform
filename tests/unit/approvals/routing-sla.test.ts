@@ -75,6 +75,39 @@ describe("resolveApprover (APR-3)", () => {
       ),
     ).toEqual({ approverId: null, via: "hr" });
   });
+  test("a manager or delegate who has left is skipped (PRV-5)", () => {
+    const left = (gone: string[]) => (id: string) => !gone.includes(id);
+    // Delegate left: back to the manager.
+    expect(
+      resolveApprover(
+        { id: "esha", managerId: "manoj" },
+        "2026-12-01",
+        [delegation],
+        ["hari"],
+        left(["nimbus6"]),
+      ),
+    ).toEqual({ approverId: "manoj", via: "manager" });
+    // Manager left, no delegate that day: HR.
+    expect(
+      resolveApprover(
+        { id: "esha", managerId: "manoj" },
+        "2026-12-15",
+        [delegation],
+        ["hari"],
+        left(["manoj"]),
+      ),
+    ).toEqual({ approverId: "hari", via: "hr" });
+    // Manager left but their active delegate still covers that day.
+    expect(
+      resolveApprover(
+        { id: "esha", managerId: "manoj" },
+        "2026-12-01",
+        [delegation],
+        ["hari"],
+        left(["manoj"]),
+      ).via,
+    ).toBe("delegate");
+  });
 });
 
 describe("escalationTarget (APR-5)", () => {

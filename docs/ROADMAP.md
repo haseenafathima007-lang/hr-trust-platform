@@ -49,10 +49,10 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 - [x] Generic and Tally CSV export with logging
 
 ## Phase 6: Privacy features
-- [ ] Who viewed my data page
-- [ ] Denied attempt logging everywhere
-- [ ] Offboarding and retention job
-- [ ] Log integrity verification page
+- [x] Who viewed my data page
+- [x] Denied attempt logging everywhere
+- [x] Offboarding and retention job
+- [x] Log integrity verification page
 
 ## Phase 7: Reports and dashboard
 - [ ] Query spec schema and compiler

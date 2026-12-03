@@ -4,6 +4,12 @@ import type { Database, Json } from "@/lib/db/types";
 import { createAdminClient } from "@/lib/db/admin";
 import { z } from "zod";
 import { AppError } from "@/lib/http";
+import {
+  ChainVerifier,
+  type AccessRow,
+  type AuditRow,
+  type ChainResult,
+} from "./chain";
 type Client = SupabaseClient<Database>;
 type Event = { supabase: Client; orgId: string; actorId: string };
 export async function writeAudit(
@@ -46,22 +52,65 @@ export async function writeAccess(
   if (error) throw new Error("Access append failed");
   return data;
 }
+const PAGE = 1000;
+const COLUMNS = {
+  audit_log:
+    "id,org_id,actor_id,entity,entity_id,action,before::text,after::text,created_at,prev_hash,hash",
+  access_log:
+    "id,org_id,actor_id,subject_employee_id,field_name,action,reason,created_at,prev_hash,hash",
+} as const;
+
+/**
+ * PRV-6: recomputes the org's hash chain in TypeScript (src/lib/audit/chain.ts) and returns the
+ * first broken entry, if any. Pass a client that can read every row of the org's log: an admin's
+ * session (RLS allows hr/admin) or the service role in jobs and tests.
+ */
 export async function verifyChain({
-  admin,
+  client,
   orgId,
   table,
 }: {
-  admin: Client;
+  client: Client;
   orgId: string;
   table: "audit_log" | "access_log";
-}) {
-  const { data, error } = await admin.rpc("first_broken_log", {
-    p_org: orgId,
-    p_table: table,
-  });
-  if (error) throw new Error("Log verification failed");
-  return { ok: data === null, firstBrokenId: data };
+}): Promise<ChainResult> {
+  const verifier = new ChainVerifier(table);
+  let after = 0;
+  for (;;) {
+    const { data, error } = await client
+      .from(table)
+      .select(COLUMNS[table])
+      .eq("org_id", orgId)
+      .gt("id", after)
+      .order("id")
+      .limit(PAGE);
+    if (error) throw new Error("Log verification failed");
+    const rows = (data ?? []) as unknown as (AuditRow & AccessRow)[];
+    for (const row of rows) verifier.add(row);
+    if (rows.length < PAGE) break;
+    after = rows[rows.length - 1]!.id;
+  }
+  return verifier.result();
 }
+
+/**
+ * PRV-3: logs an attempt the application guard refused, as the user verified by Supabase Auth.
+ * Service role only in the database, so a browser cannot write "blocked" rows about anyone.
+ * Unknown or other-tenant subjects are logged without a subject.
+ */
+export async function logDenied(
+  supabase: Client,
+  input: { subjectEmployeeId: string | null; field: string; reason: string },
+) {
+  const { error } = await createAdminClient().rpc("log_denied_access", {
+    p_user: await verifiedUserId(supabase),
+    p_subject: input.subjectEmployeeId as string,
+    p_field: input.field,
+    p_reason: input.reason,
+  });
+  if (error) throw new Error("Access append failed");
+}
+
 export async function readAuditedCiphertext(e: {
   supabase: Client;
   actorId: string;

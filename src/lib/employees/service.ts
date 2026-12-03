@@ -1,6 +1,8 @@
 import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { guardSubjectAccess } from "@/lib/auth/guard";
+import { fieldGroup } from "@/lib/auth/permissions";
 import type { Role } from "@/lib/auth/session";
 import type { Database } from "@/lib/db/types";
 import { publicEnv } from "@/lib/env";
@@ -303,6 +305,15 @@ export async function getProfile(
   now = new Date(),
 ): Promise<Profile> {
   const employeeId = z.uuid().parse(id);
+  // PRV-3: someone who may not see this record gets 404 (never confirming it exists) and a
+  // 'denied' row on the subject's access log.
+  await guardSubjectAccess({
+    session: ctx,
+    subjectEmployeeId: employeeId,
+    field: "profile",
+    need: "view",
+    hideExistence: true,
+  });
   const { data: e, error } = await ctx.supabase
     .from("employees")
     .select(
@@ -558,6 +569,23 @@ export async function updateEmployee(
   const keys = Object.keys(changes);
   if (keys.length === 0)
     throw new AppError("VALIDATION_FAILED", "No changes given.", 422);
+  const known: readonly string[] = [...HR_EDITABLE, ...SELF_EDITABLE];
+  const unknown = keys.filter((k) => !known.includes(k));
+  if (unknown.length)
+    throw new AppError(
+      "VALIDATION_FAILED",
+      `Not editable: ${unknown.join(", ")}`,
+      422,
+    );
+  // PRV-3: writing someone else's record needs W in the matrix; refusals are logged.
+  if (employeeId !== ctx.employeeId)
+    for (const k of new Map(keys.map((k) => [fieldGroup(k), k])).values())
+      await guardSubjectAccess({
+        session: ctx,
+        subjectEmployeeId: employeeId,
+        field: k,
+        need: "write",
+      });
   const allowed: readonly string[] = isStaff(ctx)
     ? HR_EDITABLE
     : employeeId === ctx.employeeId
@@ -601,13 +629,14 @@ export async function createChangeRequest(
   input: unknown,
 ) {
   const employeeId = z.uuid().parse(id);
-  if (employeeId !== ctx.employeeId)
-    throw new AppError(
-      "FORBIDDEN",
-      "You can only request changes to your own record.",
-      403,
-    );
   const { field, newValue } = ChangeRequestSchema.parse(input);
+  // Only the employee can ask to change their own identifiers ("change via request").
+  await guardSubjectAccess({
+    session: ctx,
+    subjectEmployeeId: employeeId,
+    field,
+    need: "request",
+  });
   const normalized = normalizeField(field, newValue);
   if (!normalized.ok)
     throw new AppError("VALIDATION_FAILED", normalized.message, 422);
@@ -699,7 +728,12 @@ export async function decideChangeRequest(
 ) {
   const requestId = z.uuid().parse(id);
   const { decision } = DecisionSchema.parse(input);
-  if (!isStaff(ctx)) throw new AppError("FORBIDDEN", "Access denied", 403);
+  await guardSubjectAccess({
+    session: ctx,
+    subjectEmployeeId: null,
+    field: "change_requests",
+    need: "write",
+  });
   // A forged or corrupted request value is never approved: reject it instead and tell HR.
   const verified =
     decision === "approved"
