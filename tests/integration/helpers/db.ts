@@ -26,19 +26,48 @@ export function sql(statement: string) {
   ).trim();
 }
 
-// Only truncate the disposable fixture tenants in this project's local test database.
-// Refuse a reset if any organization outside the test namespace is present.
-export function resetFixtures() {
+// Delete only tenants allocated by this test process, in foreign-key order.
+export function resetFixtures(...ids: string[]) {
+  if (!ids.length || ids.some((id) => !/^[0-9a-f-]{36}$/.test(id)))
+    throw new Error("Expected fixture IDs");
+  const tenants = ids.map((id) => "'" + id + "'").join(",");
+  const tables = [
+    "report_queries",
+    "offboarding",
+    "access_log",
+    "audit_log",
+    "notifications",
+    "nudges",
+    "payroll_exports",
+    "payroll_flags",
+    "payroll_checks",
+    "salary_records",
+    "holidays",
+    "attendance",
+    "delegations",
+    "action_tokens",
+    "leave_requests",
+    "leave_balances",
+    "policy_rules",
+    "leave_types",
+    "merge_log",
+    "review_items",
+    "import_rows",
+    "import_files",
+    "import_batches",
+    "change_requests",
+    "field_provenance",
+    "employee_sensitive",
+    "profiles",
+    "employees",
+    "departments",
+  ];
   sql(`begin;
-    lock public.organizations in access exclusive mode;
-    do $$ begin
-      if exists(select from public.organizations where name not like 'RLS fixture %') then
-        raise exception 'Refusing to truncate non-fixture organizations';
-      end if;
-    end $$;
-    truncate public.organizations restart identity cascade;
-    delete from auth.users where email ~ '^rls-[0-9a-f-]+@example[.]com$';
-    commit;`);
+ do $$ begin if exists(select from organizations where id in (${tenants}) and name not like 'RLS fixture %')
+ then raise exception 'Expected fixture tenant'; end if; end $$;
+ delete from auth.users where id in (select id from profiles where org_id in (${tenants})) and email like 'rls-%@example.com';
+ ${tables.map((t) => `delete from public.${t} where org_id in (${tenants});`).join("\n")}
+ delete from organizations where id in (${tenants}); commit;`);
 }
 
 export function localClients() {

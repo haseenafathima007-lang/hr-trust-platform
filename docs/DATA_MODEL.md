@@ -257,3 +257,5 @@ No sensitive columns. Created with `security_invoker = true` so RLS of the calle
 Write policies are stricter than read: employees cannot update `employees` directly; self-service edits go through server actions that validate and create `change_requests` where required. No role has UPDATE or DELETE on `audit_log` or `access_log`.
 
 Private employee fields are available only through a role-checked database function. Salary amounts have a fixed mask. Canonical log JSON uses PostgreSQL jsonb text with UTC timestamps.
+
+Authenticated clients can select only import-row metadata. Raw and normalized payloads require a trusted server path. The server-only audited ciphertext RPC derives role and tenant from the verified Auth user and appends the reveal or denial in the same transaction. Salary reveals select the most recent effective record. The chain verifier uses PostgreSQL canonical JSON and UTC timestamp precision.

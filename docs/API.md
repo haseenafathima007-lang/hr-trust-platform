@@ -13,7 +13,7 @@ Roles in brackets are the minimum required. RLS still applies.
 ## Health
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/health` | none | `{ status: "ok", db: "unknown", version } in Phase 0. Database checks are added in Phase 1.` |
+| GET | `/api/health` | none | `{ status: "ok", db: "ok", version } on successful database ping. HTTP 503 with status and db set to "error" when unavailable.` |
 
 ## Ingestion
 | Method | Path | Role | Purpose |

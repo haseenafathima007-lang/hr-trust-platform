@@ -17,38 +17,40 @@
     "test:e2e": "playwright test",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
-    "db:reset": "supabase db reset",
+    "db:reset": "supabase db reset && pnpm db:seed",
     "db:types": "supabase gen types typescript --local > src/lib/db/types.ts",
     "jobs:run": "tsx src/jobs/run-all.ts",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "format": "prettier --write \"*.{json,mjs,ts}\" src tests",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "verify:full": "pnpm verify && pnpm test:integration"
+    "verify:full": "pnpm verify && pnpm test:integration",
+    "db:seed": "node --conditions=react-server --env-file=.env.local --import tsx scripts/seed.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.8.0",
+    "@supabase/supabase-js": "2.89.0",
     "next": "16.5.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "zod": "^4.0.0",
-    "@supabase/supabase-js": "2.89.0",
-    "@supabase/ssr": "^0.8.0"
+    "server-only": "^0.0.1",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
-    "typescript": "~5.9.3",
+    "@playwright/test": "^1.0.0",
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/eslint": "^9.0.0",
     "@types/node": "^20.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@vitest/coverage-v8": "^4.0.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.5.0",
-    "tailwindcss": "^4.0.0",
-    "@tailwindcss/postcss": "^4.0.0",
-    "vitest": "^4.0.0",
-    "@vitest/coverage-v8": "^4.0.0",
-    "@playwright/test": "^1.0.0",
     "prettier": "^3.0.0",
     "prettier-plugin-tailwindcss": "^0.7.0",
-    "tsx": "^4.0.0",
     "supabase": "^2.0.0",
-    "@types/eslint": "^9.0.0"
+    "tailwindcss": "^4.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.0"
   }
 }

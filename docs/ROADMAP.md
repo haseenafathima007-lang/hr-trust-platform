@@ -12,10 +12,10 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 ## Phase 1: Data foundation, auth and access
 - [x] Migrations for all tables in `docs/DATA_MODEL.md`
 - [x] RLS policies and helper functions
-- [ ] Crypto module (AES-GCM, HMAC, tokens) with tests
-- [ ] Hash-chained audit and access log writers with tests
-- [ ] Supabase Auth login and role-aware layout
-- [ ] Seed: demo org and 5 demo users
+- [x] Crypto module (AES-GCM, HMAC, tokens) with tests
+- [x] Hash-chained audit and access log writers with tests
+- [x] Supabase Auth login and role-aware layout
+- [x] Seed: demo org and 5 demo users
 - [x] RLS integration tests per role
 
 ## Phase 2: Ingestion and review queue

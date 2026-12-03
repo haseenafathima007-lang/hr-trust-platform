@@ -27,7 +27,7 @@ const key = (table: string) =>
   table === "employee_sensitive" ? "employee_id" : "id";
 
 beforeAll(async () => {
-  resetFixtures();
+  resetFixtures(org, other);
   const api = localClients();
   sql(
     `insert into organizations(id,name) values ('${org}','RLS fixture A'),('${other}','RLS fixture B')`,
@@ -95,7 +95,7 @@ beforeAll(async () => {
     expect(error).toBeNull();
   }
 }, 120000);
-afterAll(() => resetFixtures());
+afterAll(() => resetFixtures(org, other));
 
 for (const role of roles) {
   for (const table of tables) {

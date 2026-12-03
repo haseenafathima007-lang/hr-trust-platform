@@ -1,18 +1,28 @@
-import { consoleNotifier, getOutbox } from "@/lib/notify/console";
-import { expect, test, vi } from "vitest";
-
-test("stores the notification and logs its reference", async () => {
+import { test, expect, vi } from "vitest";
+const { insert } = vi.hoisted(() => ({
+  insert: vi.fn().mockResolvedValue({ error: null }),
+}));
+vi.mock("@/lib/db/admin", () => ({
+  createAdminClient: () => ({ from: () => ({ insert }) }),
+}));
+import { consoleNotifier } from "@/lib/notify/console";
+test("writes notification content and logs only a reference", async () => {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
-  const message = {
-    orgId: "demo-org",
-    recipientEmployeeId: "demo-employee",
-    channel: "console" as const,
-    subject: "Demo",
-    body: "Hello",
-  };
   try {
-    const { providerRef } = await consoleNotifier.send(message);
-    expect(getOutbox().at(-1)).toEqual({ ...message, providerRef });
+    const { providerRef } = await consoleNotifier.send({
+      orgId: "org",
+      recipientEmployeeId: "employee",
+      subject: "Fixture",
+      body: "Demo",
+      channel: "console",
+    });
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: "Fixture",
+        body: "Demo",
+        provider_ref: providerRef,
+      }),
+    );
     expect(log).toHaveBeenCalledWith(
       "Notification stored in development outbox",
       providerRef,

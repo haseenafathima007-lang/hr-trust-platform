@@ -929,6 +929,9 @@ isOneToOne: false
 "append_audit":
 { Args: { "p_action": string,"p_actor_id": string,"p_after": Json,"p_before": Json,"p_entity": string,"p_entity_id": string,"p_org_id": string }; Returns: number
                            },
+"audited_ciphertext":
+{ Args: { "p_actor": string,"p_employee": string,"p_field": string,"p_org": string,"p_reason": string,"p_user": string }; Returns: Json
+                           },
 "auth_employee_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -943,8 +946,14 @@ isOneToOne: false
               "address": string,"date_of_birth": string,"emergency_contact_name": string,"emergency_contact_phone": string,"gender": string
             }[]
                            },
+"first_broken_log":
+{ Args: { "p_org": string,"p_table": string }; Returns: number
+                           },
 "has_role":
 { Args: { "roles": (Database["public"]['Enums']["app_role"])[] }; Returns: boolean
+                           },
+"health_ping":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_manager_of":
 { Args: { "target": string }; Returns: boolean

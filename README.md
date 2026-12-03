@@ -57,7 +57,7 @@ pnpm install
 pnpm dev                          # http://localhost:3000
 ```
 
-For the database tests, start Docker and run `pnpm db:start`, then `pnpm verify:full`. The HR Trust local API uses port 55321 and Postgres uses 55322. Integration tests create disposable tenants and refuse to truncate a database containing non-fixture organizations. Demo logins and application authentication come later in Phase 1.
+For local sign-in, start Docker and run `pnpm db:start`. Copy `.env.example` to `.env.local`, set the local Supabase keys, a demo password and independent 32-byte base64 field keys. Run `pnpm db:reset` to rebuild the local database and seed Nimbus Retail with 25 employees. Demo accounts are listed in [the demo script](docs/DEMO_SCRIPT.md). The API uses port 55321 and Postgres uses 55322. Run `pnpm verify:full` for unit and database tests. Integration cleanup is restricted to the fixture tenants created by the suite.
 
 ## Common scripts
 
