@@ -190,7 +190,7 @@ describe("clusterBatch", () => {
   });
 });
 
-describe("auto-link needs enough evidence (ADR-005)", () => {
+describe("auto-link needs enough evidence (ADR-007)", () => {
   const P = "+919000010001";
   test.each([
     [

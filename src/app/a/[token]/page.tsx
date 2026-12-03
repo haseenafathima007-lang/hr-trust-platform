@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { NudgeForm } from "@/components/employees/NudgeForm";
+import { LeaveDecisionForm } from "@/components/leave/LeaveDecisionForm";
 import { getActionView } from "@/lib/actions/handlers";
 import { clientIp, rateLimit } from "@/lib/actions/rate-limit";
 
@@ -69,14 +70,12 @@ export default async function ActionPage({
           />
         );
         break;
-      default:
-        // Approve and reject links arrive with Phase 4.
+      case "approve":
+      case "reject":
         content = (
-          <div role="status">
-            <h1 className="text-2xl font-semibold">Not available yet</h1>
-            <p className="mt-3">This kind of link cannot be used yet.</p>
-          </div>
+          <LeaveDecisionForm token={token} purpose={view.purpose} view={view} />
         );
+        break;
     }
   }
   return <main className="mx-auto max-w-lg px-4 py-10">{content}</main>;

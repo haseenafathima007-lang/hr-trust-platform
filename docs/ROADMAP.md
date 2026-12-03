@@ -35,12 +35,12 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 - [x] Nudge job and no-login confirm page
 
 ## Phase 4: Approvals engine
-- [ ] Leave request form and day counting
-- [ ] Policy rules engine with default auto-approve rule
-- [ ] Routing with delegation
-- [ ] Signed action links
-- [ ] Reminder and escalation job
-- [ ] Request timeline
+- [x] Leave request form and day counting
+- [x] Policy rules engine with default auto-approve rule
+- [x] Routing with delegation
+- [x] Signed action links
+- [x] Reminder and escalation job
+- [x] Request timeline
 
 ## Phase 5: Pre-payroll check and export
 - [ ] All 8 check rules

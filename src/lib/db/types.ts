@@ -445,14 +445,14 @@ isOneToOne: false
                   ]
                 },"leave_requests": {
                   Row: {
-                    "auto_rule_id": string | null,"created_at": string,"current_approver_id": string | null,"days": number,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"employee_id": string,"end_date": string,"escalation_level": number | null,"id": string,"leave_type_id": string,"org_id": string,"reason": string | null,"reminder_sent_at": string | null,"sla_due_at": string | null,"start_date": string,"status": Database["public"]['Enums']["leave_status"],"updated_at": string
+                    "assigned_at": string | null,"auto_rule_id": string | null,"created_at": string,"current_approver_id": string | null,"days": number,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"employee_id": string,"end_date": string,"escalation_level": number | null,"id": string,"leave_type_id": string,"org_id": string,"reason": string | null,"reminder_sent_at": string | null,"sla_due_at": string | null,"start_date": string,"status": Database["public"]['Enums']["leave_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_rule_id"?: string | null,"created_at"?: string,"current_approver_id"?: string | null,"days": number,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"employee_id": string,"end_date": string,"escalation_level"?: number | null,"id"?: string,"leave_type_id": string,"org_id": string,"reason"?: string | null,"reminder_sent_at"?: string | null,"sla_due_at"?: string | null,"start_date": string,"status"?: Database["public"]['Enums']["leave_status"],"updated_at"?: string
+                    "assigned_at"?: string | null,"auto_rule_id"?: string | null,"created_at"?: string,"current_approver_id"?: string | null,"days": number,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"employee_id": string,"end_date": string,"escalation_level"?: number | null,"id"?: string,"leave_type_id": string,"org_id": string,"reason"?: string | null,"reminder_sent_at"?: string | null,"sla_due_at"?: string | null,"start_date": string,"status"?: Database["public"]['Enums']["leave_status"],"updated_at"?: string
                   }
                   Update: {
-                    "auto_rule_id"?: string | null,"created_at"?: string,"current_approver_id"?: string | null,"days"?: number,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"employee_id"?: string,"end_date"?: string,"escalation_level"?: number | null,"id"?: string,"leave_type_id"?: string,"org_id"?: string,"reason"?: string | null,"reminder_sent_at"?: string | null,"sla_due_at"?: string | null,"start_date"?: string,"status"?: Database["public"]['Enums']["leave_status"],"updated_at"?: string
+                    "assigned_at"?: string | null,"auto_rule_id"?: string | null,"created_at"?: string,"current_approver_id"?: string | null,"days"?: number,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"employee_id"?: string,"end_date"?: string,"escalation_level"?: number | null,"id"?: string,"leave_type_id"?: string,"org_id"?: string,"reason"?: string | null,"reminder_sent_at"?: string | null,"sla_due_at"?: string | null,"start_date"?: string,"status"?: Database["public"]['Enums']["leave_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -947,6 +947,9 @@ isOneToOne: false
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
                            },
+"cancel_leave":
+{ Args: { "p_request": string }; Returns: Database["public"]['Enums']["leave_status"]
+                           },
 "change_request_payload":
 { Args: { "p_id": string }; Returns: {
               "employee": string,"enc": string,"field": string,"hash": string,"last4": string,"plain": string,"status": Database["public"]['Enums']["change_status"]
@@ -955,10 +958,19 @@ isOneToOne: false
 "create_change_request":
 { Args: { "p_employee": string,"p_enc": string,"p_field": string,"p_hash": string,"p_last4": string,"p_plain": string,"p_via": Database["public"]['Enums']["source_type"] }; Returns: string
                            },
+"create_delegation":
+{ Args: { "p_delegate": string,"p_end": string,"p_start": string }; Returns: string
+                           },
 "decide_change_request":
 { Args: { "p_decision": string,"p_id": string }; Returns: {
               "out_employee_id": string,"out_field_name": string
             }[]
+                           },
+"decide_leave":
+{ Args: { "p_decision": string,"p_note": string,"p_request": string }; Returns: Database["public"]['Enums']["leave_status"]
+                           },
+"decide_leave_as":
+{ Args: { "p_actor": string,"p_decision": string,"p_note": string,"p_request": string }; Returns: Database["public"]['Enums']["leave_status"]
                            },
 "employee_freshness_inputs":
 { Args: { "p_ids": (string)[] }; Returns: {
@@ -969,6 +981,9 @@ isOneToOne: false
 { Args: { "target": string }; Returns: {
               "address": string,"date_of_birth": string,"emergency_contact_name": string,"emergency_contact_phone": string,"gender": string
             }[]
+                           },
+"escalate_leave":
+{ Args: { "p_assigned_before": string,"p_expected_level": number,"p_new_approver": string,"p_request": string }; Returns: boolean
                            },
 "first_broken_log":
 { Args: { "p_org": string,"p_table": string }; Returns: number
@@ -1009,18 +1024,60 @@ isOneToOne: false
 "is_manager_of":
 { Args: { "target": string }; Returns: boolean
                            },
+"ist_today":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"leave_apply_decision":
+{ Args: { "p_actor": string,"p_event": string,"p_note": string,"p_request": string,"p_rule": string }; Returns: Database["public"]['Enums']["leave_status"]
+                           },
+"leave_context":
+{ Args: { "p_employee": string,"p_end": string,"p_start": string,"p_type": string }; Returns: Json
+                           },
+"leave_hr_fallback":
+{ Args: { "p_exclude": string,"p_org": string }; Returns: string
+                           },
+"leave_route":
+{ Args: { "p_date": string,"p_employee": string }; Returns: {
+              "approver": string,"via": string
+            }[]
+                           },
+"leave_rule_matches":
+{ Args: { "ctx": Json,"rule": Json }; Returns: boolean
+                           },
+"leave_timeline":
+{ Args: { "p_request": string }; Returns: {
+              "action": string,"actor_name": string,"approver_name": string,"at": string,"detail": Json
+            }[]
+                           },
+"leave_working_dates":
+{ Args: { "p_end": string,"p_org": string,"p_start": string }; Returns: string[]
+                           },
 "masked_identifiers":
 { Args: { "target": string }; Returns: {
               "aadhaar_last4": string,"bank_account_last4": string,"pan_last4": string
             }[]
+                           },
+"my_pending_approvals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"days": number,"employee_id": string,"employee_name": string,"end_date": string,"escalation_level": number,"id": string,"leave_type": string,"reason": string,"start_date": string,"status": Database["public"]['Enums']["leave_status"]
+            }[]
+                           },
+"policy_rule_valid":
+{ Args: { "rule": Json }; Returns: boolean
                            },
 "profile_masked":
 { Args: { "target": string }; Returns: {
               "aadhaar_last4": string,"bank_account_last4": string,"ifsc": string,"pan_last4": string
             }[]
                            },
+"remind_leave":
+{ Args: { "p_assigned_before": string,"p_request": string }; Returns: boolean
+                           },
 "require_ingest_role":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"submit_leave":
+{ Args: { "p_end": string,"p_reason": string,"p_start": string,"p_type_code": string }; Returns: Json
                            },
 "undo_merge":
 { Args: { "p_conflicts": Json,"p_merge": string }; Returns: string
