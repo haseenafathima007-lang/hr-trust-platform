@@ -27,6 +27,8 @@ Roles in brackets are the minimum required. RLS still applies.
 | POST | `/api/review/:itemId/resolve` | hr | Body `{ resolution: "linked"|"created"|"discarded", fieldChoices?: { field: "existing"|"incoming" } }` |
 | POST | `/api/merges/:mergeId/undo` | hr | Reverse a merge |
 
+Ingestion notes: roles hr and admin. `POST /api/imports` takes multipart field `files` (repeatable; `.xlsx .csv .pdf .png .jpg`, ≤ 10 MB each, ≤ 20 files, content checked against the extension); rejections return 422 with `details: [{ index, code, message }]`. `GET .../mapping` also returns `files: [{ fileId, fileName, source, headers, sample }]` (sample masked by `maskSample`) and `scanFiles`. `PUT .../mapping` body `{ mapping: { fileId: { header: field | null } } }`, returns `{ batchId, stats }`; 409 if the batch was already processed. `GET /api/review` also accepts `batchId`. Undo returns 409 when the merge is not the employee's newest change or was a `create`. Stats: `{ rows_read, created, auto_linked, in_review, discarded, errors, duration_ms, open_review }`.
+
 ## Employees
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |

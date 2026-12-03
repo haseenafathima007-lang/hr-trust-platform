@@ -94,6 +94,7 @@ One row per employee. Ciphertext columns are AES-256-GCM output encoded as `base
 | bank_account_enc | text | |
 | bank_account_last4 | text | |
 | bank_account_hash | text | HMAC-SHA256 with `FIELD_HASH_KEY`, for duplicate detection |
+| pan_hash | text | HMAC-SHA256 with `FIELD_HASH_KEY` of `pan:<PAN>`, so imports can match on PAN without decrypting (migration 0012) |
 | ifsc | text | not secret, stored plain |
 | updated_at | timestamptz | |
 
@@ -146,6 +147,21 @@ Employee-initiated changes to sensitive fields that need HR approval.
 
 ### merge_log
 `id, org_id, employee_id, row_id, action ('auto_link'|'link'|'create'|'undo'), before jsonb, after jsonb, actor_id, created_at`.
+
+### Ingestion functions (migration 0012)
+All require `hr` or `admin` in the caller's own organization. Reads are `security definer` because column grants hide the needed columns; every write is `security invoker`, so RLS applies.
+
+| Function | Kind | Purpose |
+| --- | --- | --- |
+| `ingest_candidates(emails, phones, codes, pan_hashes, bank_hashes, dobs)` | definer, read | Match candidates by blocking keys (never the whole table, no plaintext identifiers) |
+| `ingest_employee_snapshot(employee)` | definer, read | Employee + sensitive (ciphertext, last4, hashes) + provenance, for `merge_log` before/after |
+| `ingest_row_payload(rows[])` | definer, read | `import_rows.normalized` (sensitive values stay encrypted) for review and undo |
+| `ingest_write(table, mode, id, values)` | invoker | Insert/update only the listed columns of `employees` or `employee_sensitive` |
+| `ingest_apply(payload)` | invoker | One cluster or one review decision in one transaction: employee, sensitive, provenance, rows, review items, `merge_log`, audit |
+| `undo_merge(merge, conflicts)` | invoker | Restore the `before` snapshot, log `undo`, reopen the rows for review |
+| `append_audit_self(...)` | definer | Audit entry as the signed-in HR/admin user, inside the caller's transaction |
+
+`import_rows.normalized` stores sensitive fields as `{ enc, last4?, hash }` (no `last4` for `monthly_gross`); `raw` stores cells mapped to sensitive fields as `{ enc }`. `merge_log.after` also carries `row_ids` (the rows merged). `import_batches.stats` adds `open_review`.
 
 ### Canonical import fields
 `employee_code, full_name, email, phone, date_of_birth, gender, department, designation, location, manager_email, date_of_joining, date_of_exit, address, emergency_contact_name, emergency_contact_phone, pan, aadhaar, bank_account, ifsc, monthly_gross`.

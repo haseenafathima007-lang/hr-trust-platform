@@ -5,6 +5,7 @@ import {
   decryptField,
   last4,
   hashForDuplicate,
+  hashIdentifier,
 } from "@/lib/crypto/fields";
 import { createActionToken, hashToken, safeEqual } from "@/lib/crypto/tokens";
 afterEach(() => vi.unstubAllEnvs());
@@ -32,4 +33,17 @@ test("tokens are unique and comparable by digest", () => {
   expect(safeEqual(hashToken(a.token), a.tokenHash)).toBe(true);
   expect(safeEqual(b.tokenHash, a.tokenHash)).toBe(false);
   expect(safeEqual("x", "xx")).toBe(false);
+});
+
+test("identifier hash is keyed, kind-scoped and ignores spacing and case", () => {
+  vi.stubEnv("FIELD_HASH_KEY", randomBytes(32).toString("base64"));
+  expect(hashIdentifier("pan", "fakep 0001z")).toBe(
+    hashIdentifier("pan", "FAKEP0001Z"),
+  );
+  expect(hashIdentifier("pan", "FAKEP0001Z")).not.toBe(
+    hashIdentifier("aadhaar", "FAKEP0001Z"),
+  );
+  const before = hashIdentifier("pan", "FAKEP0001Z");
+  vi.stubEnv("FIELD_HASH_KEY", randomBytes(32).toString("base64"));
+  expect(hashIdentifier("pan", "FAKEP0001Z")).not.toBe(before);
 });

@@ -219,14 +219,14 @@ isOneToOne: false
                   ]
                 },"employee_sensitive": {
                   Row: {
-                    "aadhaar_enc": string | null,"aadhaar_last4": string | null,"bank_account_enc": string | null,"bank_account_hash": string | null,"bank_account_last4": string | null,"employee_id": string,"ifsc": string | null,"org_id": string,"pan_enc": string | null,"pan_last4": string | null,"updated_at": string
+                    "aadhaar_enc": string | null,"aadhaar_last4": string | null,"bank_account_enc": string | null,"bank_account_hash": string | null,"bank_account_last4": string | null,"employee_id": string,"ifsc": string | null,"org_id": string,"pan_enc": string | null,"pan_hash": string | null,"pan_last4": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "aadhaar_enc"?: string | null,"aadhaar_last4"?: string | null,"bank_account_enc"?: string | null,"bank_account_hash"?: string | null,"bank_account_last4"?: string | null,"employee_id": string,"ifsc"?: string | null,"org_id": string,"pan_enc"?: string | null,"pan_last4"?: string | null,"updated_at"?: string
+                    "aadhaar_enc"?: string | null,"aadhaar_last4"?: string | null,"bank_account_enc"?: string | null,"bank_account_hash"?: string | null,"bank_account_last4"?: string | null,"employee_id": string,"ifsc"?: string | null,"org_id": string,"pan_enc"?: string | null,"pan_hash"?: string | null,"pan_last4"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "aadhaar_enc"?: string | null,"aadhaar_last4"?: string | null,"bank_account_enc"?: string | null,"bank_account_hash"?: string | null,"bank_account_last4"?: string | null,"employee_id"?: string,"ifsc"?: string | null,"org_id"?: string,"pan_enc"?: string | null,"pan_last4"?: string | null,"updated_at"?: string
+                    "aadhaar_enc"?: string | null,"aadhaar_last4"?: string | null,"bank_account_enc"?: string | null,"bank_account_hash"?: string | null,"bank_account_last4"?: string | null,"employee_id"?: string,"ifsc"?: string | null,"org_id"?: string,"pan_enc"?: string | null,"pan_hash"?: string | null,"pan_last4"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -929,6 +929,9 @@ isOneToOne: false
 "append_audit":
 { Args: { "p_action": string,"p_actor_id": string,"p_after": Json,"p_before": Json,"p_entity": string,"p_entity_id": string,"p_org_id": string }; Returns: number
                            },
+"append_audit_self":
+{ Args: { "p_action": string,"p_after": Json,"p_before": Json,"p_entity": string,"p_entity_id": string }; Returns: number
+                           },
 "audited_ciphertext":
 { Args: { "p_actor": string,"p_employee": string,"p_field": string,"p_org": string,"p_reason": string,"p_user": string }; Returns: Json
                            },
@@ -955,6 +958,25 @@ isOneToOne: false
 "health_ping":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"ingest_apply":
+{ Args: { "p": Json }; Returns: string
+                           },
+"ingest_candidates":
+{ Args: { "p_bank_hashes": (string)[],"p_codes": (string)[],"p_dobs": (string)[],"p_emails": (string)[],"p_pan_hashes": (string)[],"p_phones": (string)[] }; Returns: {
+              "bank_account_hash": string,"date_of_birth": string,"email": string,"employee_code": string,"full_name": string,"id": string,"pan_hash": string,"phone": string
+            }[]
+                           },
+"ingest_employee_snapshot":
+{ Args: { "p_employee": string }; Returns: Json
+                           },
+"ingest_row_payload":
+{ Args: { "p_rows": (string)[] }; Returns: {
+              "batch_id": string,"cluster_key": string,"file_id": string,"id": string,"normalized": Json,"row_number": number,"status": Database["public"]['Enums']["row_status"]
+            }[]
+                           },
+"ingest_write":
+{ Args: { "p_id": string,"p_mode": string,"p_table": string,"p_values": Json }; Returns: undefined
+                           },
 "is_manager_of":
 { Args: { "target": string }; Returns: boolean
                            },
@@ -962,6 +984,12 @@ isOneToOne: false
 { Args: { "target": string }; Returns: {
               "aadhaar_last4": string,"bank_account_last4": string,"pan_last4": string
             }[]
+                           },
+"require_ingest_role":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"undo_merge":
+{ Args: { "p_conflicts": Json,"p_merge": string }; Returns: string
                            }
           }
           Enums: {

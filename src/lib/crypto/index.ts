@@ -3,7 +3,12 @@ import { z } from "zod";
 import { readAuditedCiphertext } from "@/lib/audit";
 import { AppError } from "@/lib/http";
 import { decryptField } from "./fields";
-export { encryptField, last4, hashForDuplicate } from "./fields";
+export {
+  encryptField,
+  last4,
+  hashForDuplicate,
+  hashIdentifier,
+} from "./fields";
 export * from "./tokens";
 export async function revealSensitive(
   input: Parameters<typeof readAuditedCiphertext>[0],
