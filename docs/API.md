@@ -1,0 +1,99 @@
+# API Reference
+
+Route handlers under `src/app/api`. All requests and responses are JSON unless noted. All inputs are validated with Zod. Errors use one shape:
+
+```json
+{ "error": { "code": "FORBIDDEN", "message": "Human readable text" } }
+```
+
+Error codes: `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `VALIDATION_FAILED` (422, includes `details`), `CONFLICT` (409), `RATE_LIMITED` (429), `INTERNAL` (500).
+
+Roles in brackets are the minimum required. RLS still applies.
+
+## Health
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/health` | none | `{ status: "ok", db: "ok", version }` |
+
+## Ingestion
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/imports` | hr | Create batch. Multipart files. Returns `{ batchId }` |
+| GET | `/api/imports/:batchId` | hr | Batch with status, stats, files |
+| GET | `/api/imports/:batchId/mapping` | hr | Proposed mapping `{ fileId: { header: canonicalField | null } }` and `source: "ai" | "rules"` |
+| PUT | `/api/imports/:batchId/mapping` | hr | Confirm or edit mapping, then start processing |
+| GET | `/api/imports/:batchId/rows?status=` | hr | Paged rows |
+| GET | `/api/review?status=open` | hr | Review items with masked conflicts |
+| POST | `/api/review/:itemId/resolve` | hr | Body `{ resolution: "linked"|"created"|"discarded", fieldChoices?: { field: "existing"|"incoming" } }` |
+| POST | `/api/merges/:mergeId/undo` | hr | Reverse a merge |
+
+## Employees
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/employees?query=&department=&status=` | manager | List visible employees |
+| GET | `/api/employees/:id` | employee | Profile with masked sensitive fields and provenance |
+| PATCH | `/api/employees/:id` | employee | Non-sensitive self edits, or any edit by hr |
+| POST | `/api/employees/:id/reveal` | hr, payroll | Body `{ field, reason }` (reason ≥ 10 chars). Returns `{ value }` once |
+| POST | `/api/employees/:id/change-requests` | employee (self) | Sensitive change request |
+| POST | `/api/change-requests/:id/decide` | hr | `{ decision: "approved"|"rejected" }` |
+| GET | `/api/employees/:id/access-log` | employee (self), hr | Who viewed my data |
+| POST | `/api/employees/:id/offboard` | hr | `{ exitDate }` |
+
+## Freshness
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/freshness/summary` | hr | Org score, distribution, stalest 20 records |
+| POST | `/api/freshness/nudge` | hr | Send nudges now for selected employees |
+
+## Leave and approvals
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/leave` | employee | Submit request. Returns request with status |
+| GET | `/api/leave?scope=mine|team|all` | employee | List |
+| GET | `/api/leave/:id` | employee | Request with timeline |
+| POST | `/api/leave/:id/decide` | manager | `{ decision, note? }` from signed-in UI |
+| POST | `/api/leave/:id/cancel` | employee (own) | Cancel before decision |
+| GET, POST | `/api/policies` | hr | List or create rules |
+| GET, POST | `/api/delegations` | manager | List or create |
+
+## Action links (no login)
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/a/:token` | Page showing the action (approve/reject leave, confirm field) |
+| POST | `/api/actions/:token` | Body `{ choice, note?, newValue? }`. Validates hash, expiry, recipient, unused; applies; marks used |
+
+## Payroll inputs
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/payroll/checks` | payroll | `{ period: "YYYY-MM" }` runs a check |
+| GET | `/api/payroll/checks/:id` | payroll | Stats and flags |
+| POST | `/api/payroll/flags/:id/override` | hr | `{ reason }` |
+| GET | `/api/payroll/checks/:id/export?format=generic|tally` | payroll | CSV download, blocked if open critical flags |
+
+Generic CSV columns: `employee_code, full_name, department, date_of_joining, date_of_exit, working_days, present_days, paid_leave_days, lop_days, monthly_gross, bank_account, ifsc, pan`.
+Tally CSV columns: `Employee Name, Employee Code, Department, Attendance Days, LOP Days, Gross, Bank A/c No, IFSC`.
+Exports decrypt bank account, PAN and gross on the server, write one `access_log` row per employee with action `export`, and are never cached.
+
+## Reports
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/reports/presets` | employee | Preset questions for the caller's role |
+| POST | `/api/reports/ask` | employee | `{ question }` → `{ spec, result, chart }` or `{ refused: true, reason }` |
+
+## Dashboard
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/dashboard` | employee | Role-specific widgets (see PRODUCT_SPEC §4.7) |
+
+## Admin
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/admin/log-integrity` | admin | `{ auditLog: { ok, firstBrokenId }, accessLog: { ok, firstBrokenId } }` |
+| PATCH | `/api/admin/users/:id/role` | admin | Change role |
+
+## Cron
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/cron/escalations` | `Authorization: Bearer $CRON_SECRET` | Reminders and escalations |
+| POST | `/api/cron/freshness` | same | Nudges |
+| POST | `/api/cron/offboarding` | same | Revoke access, anonymize due records |

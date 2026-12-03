@@ -1,0 +1,257 @@
+# Data Model
+
+Postgres on Supabase. All tables live in schema `public`, have RLS enabled, and carry `org_id` unless noted. Timestamps are `timestamptz` defaulting to `now()`. Primary keys are `uuid` defaulting to `gen_random_uuid()`.
+
+This document is the contract. Migrations must match it. If you change the schema, update this file in the same pull request.
+
+## 1. Enums
+
+```sql
+create type app_role        as enum ('employee','manager','hr','payroll','admin');
+create type employee_status as enum ('active','exited');
+create type source_type     as enum ('import_sheet','import_ocr','self_service','nudge','hr_edit','system');
+create type confidence      as enum ('high','medium','low');
+create type batch_status    as enum ('uploaded','mapping','processing','review','completed','failed');
+create type row_status      as enum ('pending','auto_linked','in_review','created','linked','discarded','error');
+create type leave_status    as enum ('submitted','auto_approved','pending','escalated','approved','rejected','cancelled');
+create type attendance_status as enum ('present','absent','half_day','leave','holiday','weekly_off');
+create type flag_severity   as enum ('critical','warning');
+create type access_action   as enum ('view','reveal','export','denied');
+create type notify_channel  as enum ('email','whatsapp','sms','console');
+create type change_status   as enum ('pending','approved','rejected');
+```
+
+## 2. Identity and organization
+
+### organizations
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | uuid PK | |
+| name | text not null | |
+| settings | jsonb not null default '{}' | holidays, retention periods, default country |
+| created_at | timestamptz | |
+
+### profiles
+One row per signed-in user. `id` equals `auth.users.id`.
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | uuid PK, FK auth.users | |
+| org_id | uuid FK organizations | |
+| employee_id | uuid FK employees null | links user to their employee record |
+| role | app_role not null default 'employee' | |
+| preferred_channel | notify_channel default 'email' | |
+| disabled | boolean not null default false | set by offboarding (added in Phase 6); disabled users are rejected by middleware |
+| created_at | timestamptz | |
+
+### RLS helper functions
+Create as `security definer`, `stable`, `set search_path = public`:
+
+- `auth_org_id() returns uuid`: org of the current user
+- `auth_role() returns app_role`: role of the current user
+- `auth_employee_id() returns uuid`: employee record of the current user
+- `is_manager_of(target uuid) returns boolean`: true if current user's employee is `manager_id` of target
+- `has_role(variadic roles app_role[]) returns boolean`
+
+## 3. Employees
+
+### departments
+`id, org_id, name, created_at`. Unique `(org_id, name)`.
+
+### employees
+Non-sensitive fields only.
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | uuid PK | |
+| org_id | uuid | |
+| employee_code | text | unique per org when present |
+| full_name | text not null | |
+| email | text | lowercased |
+| phone | text | E.164 |
+| date_of_birth | date | |
+| gender | text | free text, optional |
+| department_id | uuid FK departments | |
+| designation | text | |
+| location | text | |
+| manager_id | uuid FK employees | |
+| date_of_joining | date | |
+| date_of_exit | date | |
+| status | employee_status default 'active' | |
+| address | text | |
+| emergency_contact_name | text | |
+| emergency_contact_phone | text | |
+| created_at, updated_at | timestamptz | |
+
+### employee_sensitive
+One row per employee. Ciphertext columns are AES-256-GCM output encoded as `base64(iv|tag|ciphertext)`, produced in app code.
+| Column | Type | Notes |
+| --- | --- | --- |
+| employee_id | uuid PK FK employees | |
+| org_id | uuid | |
+| pan_enc | text | |
+| pan_last4 | text | |
+| aadhaar_enc | text | |
+| aadhaar_last4 | text | |
+| bank_account_enc | text | |
+| bank_account_last4 | text | |
+| bank_account_hash | text | HMAC-SHA256 with `FIELD_HASH_KEY`, for duplicate detection |
+| ifsc | text | not secret, stored plain |
+| updated_at | timestamptz | |
+
+### field_provenance
+One row per employee per tracked field, holding the current value's origin and freshness.
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | uuid PK | |
+| org_id | uuid | |
+| employee_id | uuid FK | |
+| field_name | text | canonical field name |
+| source | source_type | |
+| source_ref | jsonb | `{ batch_id, file_name, row_number }` or `{ change_request_id }` |
+| confidence | confidence | |
+| verified_at | timestamptz | |
+| updated_at | timestamptz | |
+Unique `(employee_id, field_name)`.
+
+### change_requests
+Employee-initiated changes to sensitive fields that need HR approval.
+`id, org_id, employee_id, field_name, new_value_enc, new_value_last4, status change_status, requested_via source_type, decided_by, decided_at, created_at`.
+
+## 4. Ingestion
+
+### import_batches
+`id, org_id, uploaded_by, status batch_status, column_mapping jsonb, stats jsonb, created_at, completed_at`.
+`stats` = `{ rows_read, created, auto_linked, in_review, discarded, errors, duration_ms }`.
+
+### import_files
+`id, org_id, batch_id, file_name, mime_type, storage_path, kind ('sheet'|'scan'), created_at`.
+
+### import_rows
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | uuid PK | |
+| org_id, batch_id, file_id | uuid | |
+| row_number | int | 1-based, as in source file |
+| raw | jsonb | original cells. Sensitive raw values are encrypted before storage |
+| normalized | jsonb | canonical fields after normalization (sensitive values encrypted) |
+| validation_errors | jsonb | `[{ field, code, message }]` |
+| cluster_key | text | in-batch cluster id |
+| matched_employee_id | uuid | |
+| match_score | numeric(4,3) | |
+| status | row_status | |
+| created_at | timestamptz | |
+
+### review_items
+`id, org_id, batch_id, row_id, candidate_employee_id, score, conflicts jsonb, status ('open'|'resolved'), resolution ('linked'|'created'|'discarded'), resolved_by, resolved_at, created_at`.
+`conflicts` = `[{ field, existing, incoming, existing_source, incoming_source }]` (sensitive values masked).
+
+### merge_log
+`id, org_id, employee_id, row_id, action ('auto_link'|'link'|'create'|'undo'), before jsonb, after jsonb, actor_id, created_at`.
+
+### Canonical import fields
+`employee_code, full_name, email, phone, date_of_birth, gender, department, designation, location, manager_email, date_of_joining, date_of_exit, address, emergency_contact_name, emergency_contact_phone, pan, aadhaar, bank_account, ifsc, monthly_gross`.
+
+## 5. Leave and attendance
+
+### leave_types
+`id, org_id, code ('CL'|'SL'|'EL'|'LOP'), name, annual_quota numeric`.
+
+### leave_balances
+`id, org_id, employee_id, leave_type_id, year int, balance numeric`. Unique `(employee_id, leave_type_id, year)`.
+
+### leave_requests
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | uuid PK | |
+| org_id, employee_id, leave_type_id | uuid | |
+| start_date, end_date | date | |
+| days | numeric | working days |
+| reason | text | |
+| status | leave_status | |
+| current_approver_id | uuid FK employees | |
+| escalation_level | int default 0 | |
+| sla_due_at | timestamptz | submitted + 48 h |
+| reminder_sent_at | timestamptz | |
+| auto_rule_id | uuid FK policy_rules | |
+| decided_by | uuid FK employees | |
+| decided_at | timestamptz | |
+| decision_note | text | required on reject |
+| created_at, updated_at | timestamptz | |
+
+### action_tokens
+Used for approval links and nudge links.
+`id, org_id, purpose ('approve'|'reject'|'nudge'), subject_id uuid, recipient_employee_id, token_hash text unique, expires_at, used_at, revoked_at, created_at`.
+
+### policy_rules
+`id, org_id, name, priority int, rule jsonb, active bool, created_at`. `rule` follows the schema in `src/lib/approvals/rules.ts`.
+
+### delegations
+`id, org_id, approver_id, delegate_id, start_date, end_date`.
+
+### attendance
+`id, org_id, employee_id, date, status attendance_status, source source_type`. Unique `(employee_id, date)`.
+
+### holidays
+`id, org_id, date, name`.
+
+## 6. Payroll inputs
+
+### salary_records
+`id, org_id, employee_id, effective_from date, gross_enc, basic_enc, approved_by uuid null, approval_ref text, created_at`.
+
+### payroll_checks
+`id, org_id, period date (first of month), status ('running'|'done'), stats jsonb, created_by, created_at`.
+
+### payroll_flags
+`id, org_id, check_id, employee_id, code text, severity flag_severity, message text, fix_url text, resolved bool, override_reason text, overridden_by uuid, created_at`.
+
+### payroll_exports
+`id, org_id, check_id, format ('generic'|'tally'), row_count int, created_by, created_at`.
+
+## 7. Freshness and notifications
+
+### nudges
+`id, org_id, employee_id, field_name, channel notify_channel, token_id uuid FK action_tokens, status ('sent'|'confirmed'|'updated'|'expired'), sent_at, responded_at`.
+
+### notifications
+Outbox of every message sent. In dev the console provider writes here and `/dev/outbox` lists them.
+`id, org_id, recipient_employee_id, channel, subject, body, link_url, sent_at, provider_ref`.
+
+## 8. Audit and privacy
+
+### audit_log (append-only, hash-chained)
+`id bigserial PK, org_id, actor_id, entity text, entity_id uuid, action text, before jsonb, after jsonb, created_at, prev_hash text, hash text`.
+
+### access_log (append-only, hash-chained)
+`id bigserial PK, org_id, actor_id, subject_employee_id (nullable: null for refused report questions not tied to one person), field_name text, action access_action, reason text, created_at, prev_hash text, hash text`.
+
+Hash rule: `hash = sha256(prev_hash || canonical_json(row without hash fields))`. First row per org uses `prev_hash = 'GENESIS'`. Rows are written through `src/lib/audit/` with a per-org advisory lock so the chain stays linear.
+
+### offboarding
+`employee_id PK, org_id, exit_date, access_revoked_at, anonymize_after date, anonymized_at`.
+
+### report_queries
+`id, org_id, actor_id, question text, spec jsonb, allowed bool, created_at`.
+
+## 9. Reporting views
+
+No sensitive columns. Created with `security_invoker = true` so RLS of the caller applies.
+
+- `v_report_employees`: id, department, designation, location, status, date_of_joining, date_of_exit, manager_id
+- `v_report_leave`: employee_id, department, leave_type_code, start_date, end_date, days, status, created_at, decided_at
+- `v_report_attendance`: employee_id, department, date, status
+
+## 10. RLS summary
+
+| Table | employee | manager | hr / admin | payroll |
+| --- | --- | --- | --- | --- |
+| employees | own row | own + direct reports | all in org | all in org (read) |
+| employee_sensitive | own row (read) | none | all in org | all in org (read) |
+| salary_records | none | none | all in org | all in org (read) |
+| leave_requests | own | own + reports | all | read |
+| import_* / review_items | none | none | all | none |
+| payroll_* | none | none | all | all |
+| audit_log | none | none | read | none |
+| access_log | rows where subject = self (read) | same | read all | none |
+| policy_rules | read | read | all | read |
+
+Write policies are stricter than read: employees cannot update `employees` directly; self-service edits go through server actions that validate and create `change_requests` where required. No role has UPDATE or DELETE on `audit_log` or `access_log`.
