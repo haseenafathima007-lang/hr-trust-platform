@@ -56,3 +56,9 @@ Context: The ING-5 score is normalised over the fields both records have. Two di
 Decision: A pair may reach the auto-link threshold only if an exact email, PAN or employee code matches, or if both phone and date of birth match. Otherwise the score is capped at 0.90, so it goes to review. Bank account is a blocking key only and never counts as identity evidence.
 Consequences: Sparse rows that share only a name and one contact detail (for example "Ramesh K" and "K. Ramesh" with the same phone) now need one HR decision instead of merging silently. Demo fixture totals are unchanged.
 
+## ADR-006: Development outbox keeps action links in plaintext
+Date: 2026-12-03 · Status: accepted
+Context: Phase 1's console notifier redacted `/a/<token>` links so tokens were never stored, but the demo and E2E tests need clickable nudge links in `/dev/outbox`.
+Decision: When `NODE_ENV` is not `production`, the console notifier stores message text and `link_url` unredacted. In production it still redacts, and real providers (SMTP, WhatsApp) never write tokens to the database. `/dev/outbox` returns 404 in production.
+Consequences: Live action tokens sit in plaintext in development databases only. Never point a non-production build at real employee data.
+

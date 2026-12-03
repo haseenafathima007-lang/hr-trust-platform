@@ -45,7 +45,9 @@ Ingestion notes: roles hr and admin. `POST /api/imports` takes multipart field `
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/freshness/summary` | hr | Org score, distribution, stalest 20 records |
-| POST | `/api/freshness/nudge` | hr | Send nudges now for selected employees |
+| POST | `/api/freshness/nudge` | hr | Body `{ employeeIds, force? }`. Send nudges now; `force` skips the 7-day limit and is audit-logged |
+
+Employees notes: `GET /api/employees/:id` returns 404 (not 403) when RLS hides the record and sections `Work`, `Contact`, `Identity and Bank` filtered by role; sensitive values are `XXXX-XXXX-1234` only. `reveal` accepts `pan`, `aadhaar`, `bank_account`; every attempt is written to `access_log` (denied attempts return 403 after logging). `/api/employees/:id/access-log` and `/offboard` are Phase 6.
 
 ## Leave and approvals
 | Method | Path | Role | Purpose |
@@ -63,6 +65,8 @@ Ingestion notes: roles hr and admin. `POST /api/imports` takes multipart field `
 | --- | --- | --- |
 | GET | `/a/:token` | Page showing the action (approve/reject leave, confirm field) |
 | POST | `/api/actions/:token` | Body `{ choice, note?, newValue? }`. Validates hash, expiry, recipient, unused; applies; marks used |
+
+Action notes: viewing `/a/:token` never consumes the link. Nudge choices are `confirm` and `update`; updates to PAN, Aadhaar, bank account or IFSC create a change request. Errors: 404 invalid, 410 expired or revoked, 409 already used, 422 validation, 429 rate limited. Both paths send `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Cache-Control: no-store`. `POST /api/cron/freshness` returns `{ scanned, nudged }`.
 
 ## Payroll inputs
 | Method | Path | Role | Purpose |

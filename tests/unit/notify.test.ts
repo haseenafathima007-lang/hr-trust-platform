@@ -31,3 +31,36 @@ test("writes notification content and logs only a reference", async () => {
     log.mockRestore();
   }
 });
+
+test("keeps action links outside production and redacts them in production", async () => {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  const message = {
+    orgId: "org",
+    recipientEmployeeId: "employee",
+    subject: "Check your details",
+    body: "Tap http://localhost:3000/a/abcDEF123_-",
+    linkUrl: "http://localhost:3000/a/abcDEF123_-",
+    channel: "console" as const,
+  };
+  try {
+    vi.stubEnv("NODE_ENV", "development");
+    await consoleNotifier.send(message);
+    expect(insert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: message.body,
+        link_url: message.linkUrl,
+      }),
+    );
+    vi.stubEnv("NODE_ENV", "production");
+    await consoleNotifier.send(message);
+    expect(insert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: "Tap http://localhost:3000/a/[redacted]",
+        link_url: null,
+      }),
+    );
+  } finally {
+    vi.unstubAllEnvs();
+    log.mockRestore();
+  }
+});
