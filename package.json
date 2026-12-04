@@ -24,6 +24,8 @@
     "format": "prettier --write \"*.{json,mjs,ts}\" src tests",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "verify:full": "pnpm verify && pnpm test:integration",
+    "test:demo": "playwright test --project=demo --no-deps --repeat-each=3 --workers=1",
+    "demo:reset": "pnpm db:reset && node --conditions=react-server --env-file=.env.local --import tsx scripts/demo-reset.ts",
     "db:seed": "node --conditions=react-server --env-file=.env.local --import tsx scripts/seed.ts",
     "fixtures:make": "tsx scripts/make-fixtures.ts"
   },

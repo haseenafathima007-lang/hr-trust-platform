@@ -2,6 +2,9 @@ import Link from "next/link";
 import { ButtonLink, PageHeader, StatusBadge } from "@/components/ingest/ui";
 import { pageIngestContext } from "@/lib/ingest/context";
 import { listBatches } from "@/lib/ingest/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Imports" };
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium",

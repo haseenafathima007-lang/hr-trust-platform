@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { NudgeForm } from "@/components/employees/NudgeForm";
 import { LeaveDecisionForm } from "@/components/leave/LeaveDecisionForm";
 import { getActionView } from "@/lib/actions/handlers";
-import { clientIp, rateLimit } from "@/lib/actions/rate-limit";
+import { allow, ipKey, keysOf } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -49,8 +49,10 @@ export default async function ActionPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const ip = clientIp(await headers());
-  const view = rateLimit(`view:${ip}`, 60)
+  const view = allow(
+    "actionView",
+    keysOf(ipKey(await headers()), `token:${token.slice(0, 16)}`),
+  )
     ? await getActionView(token)
     : ({ state: "limited" } as const);
   let content;

@@ -50,7 +50,10 @@ describe("access log field labels", () => {
       "Bank account, PAN and salary (payroll export)",
     );
     expect(accessFieldLabel("pan,aadhaar")).toBe("PAN and Aadhaar");
-    expect(accessFieldLabel("profile")).toBe("Profile");
+    expect(accessFieldLabel("profile")).toBe("Profile (contact details)");
+    expect(accessFieldLabel("private_details")).toBe(
+      "Date of birth, address and emergency contact",
+    );
     expect(accessFieldLabel(null)).toBe("Record");
   });
 });

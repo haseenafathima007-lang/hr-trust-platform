@@ -7,6 +7,9 @@ import { formatDate, formatRange, plural } from "@/lib/approvals/format";
 import { leaveFor, leaveFormData, listLeave } from "@/lib/approvals/service";
 import { z } from "zod";
 import { pageEmployeeContext } from "@/lib/employees/context";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Leave" };
 
 export default async function LeavePage({
   searchParams,
@@ -32,16 +35,25 @@ export default async function LeavePage({
           <div className="flex flex-wrap gap-4">
             {approver ? (
               <>
-                <Link href="/leave/team" className="underline">
+                <Link
+                  href="/leave/team"
+                  className="inline-flex min-h-11 items-center underline"
+                >
                   Team approvals
                 </Link>
-                <Link href="/leave/delegations" className="underline">
+                <Link
+                  href="/leave/delegations"
+                  className="inline-flex min-h-11 items-center underline"
+                >
                   Delegations
                 </Link>
               </>
             ) : null}
             {ctx.role === "hr" || ctx.role === "admin" ? (
-              <Link href="/policies" className="underline">
+              <Link
+                href="/policies"
+                className="inline-flex min-h-11 items-center underline"
+              >
                 Policies
               </Link>
             ) : null}

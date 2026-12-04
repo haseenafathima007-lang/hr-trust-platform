@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { clientValidate, inputTypeFor } from "@/lib/employees/client-validate";
@@ -54,6 +55,7 @@ export function InlineEdit({
       );
     }
     setEditing(false);
+    toast(`${label} updated.`);
     router.refresh();
   }
 

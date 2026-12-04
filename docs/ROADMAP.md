@@ -5,7 +5,7 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 ## Phase 0: Repository bootstrap
 - [x] Next.js + TypeScript strict + Tailwind app runs
 - [x] ESLint, Prettier, Vitest, Playwright configured
-- [ ] `pnpm verify` script and CI workflow pass
+- [x] `pnpm verify` script and CI workflow pass
 - [x] `/api/health` returns ok
 - [x] Provider interfaces stubbed: `src/lib/ai`, `src/lib/notify`
 
@@ -61,8 +61,23 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 - [x] Role dashboards with metrics
 
 ## Phase 8: Hardening and demo
-- [ ] Security headers, rate limits, upload checks
-- [ ] Full demo seed and fixtures
-- [ ] End-to-end demo test passes
-- [ ] Mobile layout pass at 360 px
-- [ ] README quick start verified on a clean machine
+- [x] Security headers, rate limits, upload checks
+- [x] Full demo seed and fixtures
+- [x] End-to-end demo test passes
+- [x] Mobile layout pass at 360 px
+- [ ] README quick start verified on a clean machine (verified from a clean copy on the development machine; see Known gaps)
+
+## Known gaps
+
+- **Clean machine:** the quick start was verified from a clean copy of the repository (no `node_modules`, no `.env.local`, no OCR cache) on the development laptop, with its pnpm store and Docker images already present. A truly fresh machine was not tried.
+- **Rate limits are in memory** (`src/lib/rate-limit.ts`): per server process, reset on restart, not shared between instances. Production needs a shared store. Per-IP limits need `TRUST_PROXY=true` behind a proxy that overwrites forwarding headers.
+- **Content-Security-Policy keeps `'unsafe-inline'` for scripts and styles.** Next.js streams inline scripts; removing it needs per-request nonces, which would make every page dynamic. `'unsafe-eval'` is development only.
+- **Real AI providers** (OpenAI, Anthropic) are wired but untested here; everything was verified with `LLM_PROVIDER=mock`.
+- **Real notification providers** (SMTP, WhatsApp) are wired but untested; the demo uses the console outbox, which exists only outside production builds (ADR-008).
+- **Direct database reads** of contact and private details now go through logged functions (0019). Work fields (name, department, designation, location) are still readable through PostgREST by allowed roles without a log row; they are Internal data.
+- **Anonymization leaves names** in notifications already sent to other people, payroll flag text, unmatched import rows and the original import files in storage.
+- **Leave routes** do not use the permission guard; hidden requests return 404 without a `denied` row.
+- **Payroll record purge** after `payroll_retain_until` is recorded but not implemented.
+- **Dashboard median approval time** reads raw rows, capped by PostgREST at 1000 per request.
+- **Page headers**: most pages use the shared `PageHeader`; the profile, privacy, log integrity and payroll check pages keep their own heading layout.
+- **Admin role changes** (`PATCH /api/admin/users/:id/role`) are documented in the API but not built; roles come from the seed.

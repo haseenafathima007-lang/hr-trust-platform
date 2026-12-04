@@ -5,6 +5,9 @@ import { PageHeader } from "@/components/ingest/ui";
 import { formatDate, formatRange, plural } from "@/lib/approvals/format";
 import { myPendingApprovals, onLeaveThisWeek } from "@/lib/approvals/service";
 import { pageEmployeeContext } from "@/lib/employees/context";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Team approvals" };
 
 export default async function TeamLeavePage() {
   const ctx = await pageEmployeeContext(["manager", "hr", "admin"]);
@@ -15,7 +18,10 @@ export default async function TeamLeavePage() {
   return (
     <main>
       <p className="mb-2 text-sm">
-        <Link href="/leave" className="underline">
+        <Link
+          href="/leave"
+          className="inline-flex min-h-11 items-center underline"
+        >
           ← Leave
         </Link>
       </p>

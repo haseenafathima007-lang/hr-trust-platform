@@ -316,6 +316,8 @@ Report functions (migration 0018), all callable by `authenticated`:
 | `report_sql(spec jsonb)` | Builds the statement from a spec. Identifiers are the allow-list's own strings via `format('%I')`; operators, functions, casts and sort directions come from fixed branches; every value is read from the bound parameter `$1` (for example `($1->'filters'->0->'value' #>> '{}')::date`) and never written into the SQL text. Raises 22023 on anything outside the allow-list |
 | `run_report(spec jsonb)` | `SECURITY INVOKER`: runs `report_sql(spec)` with `using spec`, so the caller's RLS applies through the `security_invoker` views. Returns `(g1 text, g2 text, bucket date, value numeric)` |
 
+Logged reads (migration 0019): `employees.email` and `phone` are no longer granted to `authenticated`. Profiles read contact and private details through `profile_details(target)`, which writes one `access_log` row (`profile`, or `denied`) for anyone but the subject; `employee_private_details()` also logs (`private_details`). The ingestion readers that return whole records are service-role only (`ingest_employee_snapshot_for`, `ingest_candidates_for`, `ingest_row_payload_for`, called from `src/lib/audit` with the verified user). `ingest_employee_snapshot()` stays executable for the SECURITY INVOKER `ingest_apply()`/`undo_merge()` but answers only when they set the transaction-local flag `hrtrust.internal_snapshot`, so direct calls are refused. Managers in import rows are resolved with `ingest_employee_ids_by_email()` (ids only).
+
 Refused report questions are logged in `access_log` with `subject_employee_id` null and `field_name` `report:<category>`.
 
 ## 10. RLS summary

@@ -9,6 +9,7 @@ import { logDenied } from "@/lib/audit";
 import type { GuardSession } from "@/lib/auth/guard";
 import type { Json } from "@/lib/db/types";
 import { AppError } from "@/lib/http";
+import { allow } from "@/lib/rate-limit";
 import { compile, describe } from "./compile";
 import { parseQuestion, type ParseResult } from "./parser";
 import { presetsFor } from "./presets";
@@ -115,23 +116,12 @@ registerMockHandler("reports.to_spec", reportsMockHandler);
 
 // ---------- rate limit ----------
 
-const WINDOW_MS = 10 * 60_000;
-const MAX_QUESTIONS = 20;
-const asked = new Map<string, number[]>();
-
 /**
- * 20 questions per user per 10 minutes. In-memory per server process: it resets on restart and is
- * not shared between instances (acceptable for the hackathon; use a shared store in production).
+ * 20 questions per user per 10 minutes (shared limiter, src/lib/rate-limit.ts). The route also
+ * limits per IP. In-memory per server process (acceptable for the hackathon).
  */
 export function takeQuestionSlot(userKey: string, now = Date.now()): boolean {
-  const recent = (asked.get(userKey) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= MAX_QUESTIONS) {
-    asked.set(userKey, recent);
-    return false;
-  }
-  recent.push(now);
-  asked.set(userKey, recent);
-  return true;
+  return allow("reportAsk", [`user:${userKey}`], now);
 }
 
 // ---------- running ----------

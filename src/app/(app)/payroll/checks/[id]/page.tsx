@@ -7,6 +7,9 @@ import { pageEmployeeContext } from "@/lib/employees/context";
 import { AppError } from "@/lib/http";
 import { monthLabel } from "@/lib/payroll/period";
 import { getCheck } from "@/lib/payroll/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Pre-payroll check" };
 
 type FlagRow = Awaited<ReturnType<typeof getCheck>>["flags"][number];
 
@@ -108,7 +111,10 @@ export default async function CheckPage({
   return (
     <main>
       <p className="mb-2 text-sm">
-        <Link href="/payroll" className="underline">
+        <Link
+          href="/payroll"
+          className="inline-flex min-h-11 items-center underline"
+        >
           ← Payroll inputs
         </Link>
       </p>

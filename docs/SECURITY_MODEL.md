@@ -61,6 +61,8 @@ The matrix is encoded once as data in `src/lib/auth/permissions.ts`; a unit test
 8. Set security headers: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` on action pages, `Frame-Options: DENY`.
 9. Session cookies `HttpOnly`, `Secure`, `SameSite=Lax`.
 
+Implementation notes (Phase 8): headers are set for every route in `next.config.ts` (CSP with `frame-ancestors 'none'`, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `no-referrer` on `/a/*`, `Permissions-Policy` denying camera, microphone and geolocation). The CSP allows `'unsafe-inline'` scripts because Next.js streams inline scripts without nonces; `'unsafe-eval'` is development only. Rate limits live in `src/lib/rate-limit.ts` (in memory). Uploads check magic bytes, refuse macro-enabled workbooks, and read cell values only.
+
 ## 5. DPDP Act 2023 alignment (India)
 
 We are not giving legal advice. These are design choices that support compliance.

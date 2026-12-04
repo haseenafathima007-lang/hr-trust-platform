@@ -3,6 +3,9 @@ import { ReportsClient } from "@/components/reports/ReportsClient";
 import { istToday } from "@/lib/approvals/dates";
 import { pageEmployeeContext } from "@/lib/employees/context";
 import { presetsFor } from "@/lib/reports/presets";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Reports" };
 
 /** RPT-1..5: ask in plain language, or pick a preset. Answers respect what your role can see. */
 export default async function ReportsPage() {

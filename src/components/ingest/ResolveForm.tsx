@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CanonicalField } from "@/lib/ingest/canonical";
@@ -68,6 +69,7 @@ export function ResolveForm({
         setBusy(null);
         return;
       }
+      toast("Review item resolved.");
       router.push(`/review?batch=${batchId}`);
       router.refresh();
     } catch {

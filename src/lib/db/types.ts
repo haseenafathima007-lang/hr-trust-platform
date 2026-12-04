@@ -1019,11 +1019,45 @@ isOneToOne: false
               "bank_account_hash": string,"date_of_birth": string,"email": string,"employee_code": string,"full_name": string,"id": string,"pan_hash": string,"phone": string
             }[]
                            },
+"ingest_candidates_for":
+{ Args: { "p_bank_hashes": (string)[],"p_codes": (string)[],"p_dobs": (string)[],"p_emails": (string)[],"p_pan_hashes": (string)[],"p_phones": (string)[],"p_user": string }; Returns: {
+              "bank_account_hash": string,"date_of_birth": string,"email": string,"employee_code": string,"full_name": string,"id": string,"pan_hash": string,"phone": string
+            }[]
+                           },
+"ingest_employee_ids_by_email":
+{ Args: { "p_emails": (string)[] }; Returns: {
+              "email": string,"id": string
+            }[]
+                           },
 "ingest_employee_snapshot":
 { Args: { "p_employee": string }; Returns: Json
                            },
+"ingest_employee_snapshot_for":
+{ Args: { "p_employee": string,"p_user": string }; Returns: Json
+                           },
+"ingest_operator":
+{ Args: { "p_user": string }; Returns: {
+              "created_at": string,
+"disabled": boolean,
+"employee_id": string | null,
+"id": string,
+"org_id": string,
+"preferred_channel": Database["public"]['Enums']["notify_channel"],
+"role": Database["public"]['Enums']["app_role"]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "ingest_row_payload":
 { Args: { "p_rows": (string)[] }; Returns: {
+              "batch_id": string,"cluster_key": string,"file_id": string,"id": string,"normalized": Json,"row_number": number,"status": Database["public"]['Enums']["row_status"]
+            }[]
+                           },
+"ingest_row_payload_for":
+{ Args: { "p_rows": (string)[],"p_user": string }; Returns: {
               "batch_id": string,"cluster_key": string,"file_id": string,"id": string,"normalized": Json,"row_number": number,"status": Database["public"]['Enums']["row_status"]
             }[]
                            },
@@ -1125,6 +1159,11 @@ isOneToOne: false
                            },
 "policy_rule_valid":
 { Args: { "rule": Json }; Returns: boolean
+                           },
+"profile_details":
+{ Args: { "target": string }; Returns: {
+              "address": string,"date_of_birth": string,"email": string,"emergency_contact_name": string,"emergency_contact_phone": string,"gender": string,"phone": string
+            }[]
                            },
 "profile_masked":
 { Args: { "target": string }; Returns: {

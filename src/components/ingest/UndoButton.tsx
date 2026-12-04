@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ErrorText } from "./ui";
@@ -33,8 +34,10 @@ export function UndoButton({ mergeId }: { mergeId: string }) {
               body?.error?.message ?? "Could not undo. Please try again.",
             );
             setBusy(false);
+            toast("The merge could not be undone.", "error");
             return;
           }
+          toast("Merge undone. The previous record is back.");
           router.refresh();
         }}
         className="min-h-11 rounded-md border border-slate-400 px-4 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"

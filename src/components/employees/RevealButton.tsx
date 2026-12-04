@@ -4,15 +4,21 @@ import { useEffect, useRef, useState } from "react";
 
 const SHOW_SECONDS = 30;
 
-/** Reveal one sensitive value after a reason (≥ 10 chars); shows it for 30 s, then re-masks. */
+/**
+ * Reveal one sensitive value after a reason (≥ 10 chars); shows it for 30 s, then re-masks.
+ * `attempt` is for roles without reveal rights (managers and salary): the dialog says up front that
+ * the request will be refused and logged, and the employee will see it (PRV-3/PRV-4).
+ */
 export function RevealButton({
   employeeId,
   field,
   label,
+  attempt = false,
 }: {
   employeeId: string;
   field: string;
   label: string;
+  attempt?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState("");
@@ -58,6 +64,10 @@ export function RevealButton({
       value?: string;
       error?: { message?: string };
     } | null;
+    if (res?.status === 403)
+      return setError(
+        `Blocked: your role can't see ${label.toLowerCase()}. This attempt was logged, and the employee can see it on their privacy page.`,
+      );
     if (!res?.ok || !body?.value)
       return setError(body?.error?.message ?? "Could not reveal this value.");
     setValue(body.value);
@@ -70,9 +80,9 @@ export function RevealButton({
         type="button"
         onClick={() => dialog.current?.showModal()}
         className="min-h-11 rounded-md px-3 text-sm underline"
-        aria-label={`Reveal ${label}`}
+        aria-label={`${attempt ? "Try to view" : "Reveal"} ${label}`}
       >
-        Reveal
+        {attempt ? "Try to view" : "Reveal"}
       </button>
       <dialog
         ref={dialog}
@@ -82,7 +92,7 @@ export function RevealButton({
       >
         <div className="p-5">
           <h2 id={titleId} className="text-lg font-semibold">
-            Reveal {label}
+            {attempt ? "Try to view" : "Reveal"} {label}
           </h2>
           {value ? (
             <div aria-live="polite">
@@ -108,8 +118,9 @@ export function RevealButton({
               }}
             >
               <p className="mt-2 text-sm text-slate-600">
-                Every reveal is logged with your reason and shown to the
-                employee.
+                {attempt
+                  ? "Your role can't see this value. If you continue, the request is refused, logged with your reason, and shown to the employee."
+                  : "Every reveal is logged with your reason and shown to the employee."}
               </p>
               <label
                 htmlFor={`${titleId}-reason`}
@@ -137,7 +148,7 @@ export function RevealButton({
                   disabled={busy}
                   className="min-h-11 rounded-md bg-slate-900 px-4 text-white disabled:opacity-50"
                 >
-                  {busy ? "Checking…" : "Reveal"}
+                  {busy ? "Checking…" : attempt ? "Try to view" : "Reveal"}
                 </button>
                 <button
                   type="button"

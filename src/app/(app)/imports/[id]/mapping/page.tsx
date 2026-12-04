@@ -5,6 +5,9 @@ import { MappingForm } from "@/components/ingest/MappingForm";
 import { PageHeader } from "@/components/ingest/ui";
 import { pageIngestContext } from "@/lib/ingest/context";
 import { getBatch, getProposedMapping } from "@/lib/ingest/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Check column mapping" };
 
 export default async function MappingPage({
   params,
@@ -20,7 +23,10 @@ export default async function MappingPage({
   return (
     <main>
       <p className="mb-2 text-sm">
-        <Link href="/imports" className="underline">
+        <Link
+          href="/imports"
+          className="inline-flex min-h-11 items-center underline"
+        >
           ← Imports
         </Link>
       </p>

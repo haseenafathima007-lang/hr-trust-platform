@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clientValidate } from "@/lib/employees/client-validate";
@@ -48,6 +49,7 @@ export function ChangeRequestButton({
     }
     setValue("");
     setDone(true);
+    toast(`${label} change sent to HR for approval.`);
   }
 
   return (

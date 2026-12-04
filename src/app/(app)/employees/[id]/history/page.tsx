@@ -6,6 +6,9 @@ import { PageHeader } from "@/components/ingest/ui";
 import { pageIngestContext } from "@/lib/ingest/context";
 import { MERGE_ACTION_LABELS } from "@/lib/ingest/labels";
 import { getEmployeeHistory } from "@/lib/ingest/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Record history" };
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium",
@@ -27,7 +30,10 @@ export default async function EmployeeHistoryPage({
   return (
     <main>
       <p className="mb-2 text-sm">
-        <Link href="/review" className="underline">
+        <Link
+          href="/review"
+          className="inline-flex min-h-11 items-center underline"
+        >
           ← Review queue
         </Link>
       </p>

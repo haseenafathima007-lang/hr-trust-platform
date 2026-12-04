@@ -8,6 +8,9 @@ import {
 import { pageEmployeeContext } from "@/lib/employees/context";
 import { AppError } from "@/lib/http";
 import { AccessLogQuerySchema, getAccessLog } from "@/lib/privacy/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Access log" };
 
 /** PRV-4 for HR and admins: one employee's access log. */
 export default async function EmployeePrivacyPage({
@@ -38,7 +41,10 @@ export default async function EmployeePrivacyPage({
   return (
     <main>
       <p className="mb-2 text-sm">
-        <Link href={`/employees/${profile.id}`} className="underline">
+        <Link
+          href={`/employees/${profile.id}`}
+          className="inline-flex min-h-11 items-center underline"
+        >
           ← {profile.full_name}
         </Link>
       </p>

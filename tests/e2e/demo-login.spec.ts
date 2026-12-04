@@ -1,21 +1,22 @@
 import { test, expect } from "@playwright/test";
 import { existsSync } from "node:fs";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+// E2E runs on the dev server, where every role also has the development Outbox (own messages).
 const expected = {
   admin: [
     "Asha Admin",
-    "Home|Employees|Imports|Review|Leave|Payroll inputs|Reports|Privacy|Admin",
+    "Home|Employees|Imports|Review|Leave|Payroll inputs|Reports|Privacy|Admin|Outbox",
   ],
   hr: [
     "Hari HR",
-    "Home|Employees|Imports|Review|Leave|Payroll inputs|Reports|Privacy",
+    "Home|Employees|Imports|Review|Leave|Payroll inputs|Reports|Privacy|Outbox",
   ],
   payroll: [
     "Pooja Payroll",
-    "Home|Employees|Leave|Payroll inputs|Reports|Privacy",
+    "Home|Employees|Leave|Payroll inputs|Reports|Privacy|Outbox",
   ],
-  manager: ["Manoj Manager", "Home|Employees|Leave|Reports|Privacy"],
-  employee: ["Esha Employee", "Home|Leave|Reports|Privacy"],
+  manager: ["Manoj Manager", "Home|Employees|Leave|Reports|Privacy|Outbox"],
+  employee: ["Esha Employee", "Home|Leave|Reports|Privacy|Outbox"],
 } as const;
 for (const [role, [name, links]] of Object.entries(expected)) {
   test(`demo navigation for ${role}`, async ({ page }) => {

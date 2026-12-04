@@ -1,14 +1,24 @@
 import { z } from "zod";
 import { requireIngestContext } from "@/lib/ingest/context";
 import { createBatch } from "@/lib/ingest/service";
-import { MAX_FILES, validateUploads } from "@/lib/ingest/upload";
+import {
+  MAX_FILE_BYTES,
+  MAX_FILES,
+  extensionOf,
+  validateUploads,
+} from "@/lib/ingest/upload";
 import { fail, ok, withHandler } from "@/lib/http";
+import { enforce, ipKey, keysOf } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 /** POST /api/imports: multipart field "files" (repeatable). Returns { batchId }. */
 export const POST = withHandler(async (request: Request) => {
   const ctx = await requireIngestContext();
+  enforce(
+    "importUpload",
+    keysOf(ipKey(request.headers), `user:${ctx.employeeId}`),
+  );
   let form: FormData;
   try {
     form = await request.formData();
@@ -22,8 +32,21 @@ export const POST = withHandler(async (request: Request) => {
   const heads = await Promise.all(
     files.map(async (f) => new Uint8Array(await f.slice(0, 8).arrayBuffer())),
   );
+  // Workbooks are read whole (≤ 10 MB) to refuse macro-enabled files renamed to .xlsx.
+  const bodies = await Promise.all(
+    files.map(async (f) =>
+      extensionOf(f.name) === "xlsx" && f.size <= MAX_FILE_BYTES
+        ? new Uint8Array(await f.arrayBuffer())
+        : undefined,
+    ),
+  );
   const issues = validateUploads(
-    files.map((f, i) => ({ name: f.name, size: f.size, head: heads[i] })),
+    files.map((f, i) => ({
+      name: f.name,
+      size: f.size,
+      head: heads[i],
+      bytes: bodies[i],
+    })),
   );
   if (issues.length)
     return fail(

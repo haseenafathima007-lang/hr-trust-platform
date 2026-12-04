@@ -138,11 +138,53 @@ export async function readAuditedCiphertext(e: {
     .parse(data);
 }
 
+const verifiedUsers = new WeakMap<Client, string>();
+
+/** The user behind a session client, verified by Supabase Auth once per client (per request). */
 async function verifiedUserId(supabase: Client): Promise<string> {
+  const known = verifiedUsers.get(supabase);
+  if (known) return known;
   const user = await supabase.auth.getUser();
   if (user.error || !user.data.user)
     throw new AppError("UNAUTHENTICATED", "Sign in required", 401);
+  verifiedUsers.set(supabase, user.data.user.id);
   return user.data.user.id;
+}
+
+/**
+ * Ingestion readers that return whole records (0019): service role only, so a browser session
+ * cannot call them to read someone's details without a log. The database checks the verified user
+ * is hr/admin. They return { data, error } like the RPCs they replace.
+ */
+export async function readIngestSnapshot(supabase: Client, employeeId: string) {
+  return createAdminClient().rpc("ingest_employee_snapshot_for", {
+    p_user: await verifiedUserId(supabase),
+    p_employee: employeeId,
+  });
+}
+
+export async function readIngestCandidates(
+  supabase: Client,
+  keys: {
+    p_emails: string[];
+    p_phones: string[];
+    p_codes: string[];
+    p_pan_hashes: string[];
+    p_bank_hashes: string[];
+    p_dobs: string[];
+  },
+) {
+  return createAdminClient().rpc("ingest_candidates_for", {
+    p_user: await verifiedUserId(supabase),
+    ...keys,
+  });
+}
+
+export async function readIngestRows(supabase: Client, rowIds: string[]) {
+  return createAdminClient().rpc("ingest_row_payload_for", {
+    p_user: await verifiedUserId(supabase),
+    p_rows: rowIds,
+  });
 }
 
 function payrollError(error: { code?: string; message: string }): never {

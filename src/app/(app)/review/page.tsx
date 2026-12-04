@@ -3,6 +3,9 @@ import { z } from "zod";
 import { PageHeader } from "@/components/ingest/ui";
 import { pageIngestContext } from "@/lib/ingest/context";
 import { listReviewItems } from "@/lib/ingest/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Review queue" };
 
 export default async function ReviewPage({
   searchParams,

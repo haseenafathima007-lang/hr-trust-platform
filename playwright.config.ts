@@ -9,6 +9,13 @@ export default defineConfig({
   // employees and leave, so payroll runs first.
   projects: [
     { name: "payroll", testMatch: /payroll\.spec\.ts/ },
-    { name: "app", testIgnore: /payroll\.spec\.ts/, dependencies: ["payroll"] },
+    {
+      name: "app",
+      testIgnore: /(payroll|demo)\.spec\.ts/,
+      dependencies: ["payroll"],
+    },
+    // The full demo resets the database before each run, so it runs last and alone:
+    // pnpm test:demo
+    { name: "demo", testMatch: /demo\.spec\.ts/, dependencies: ["app"] },
   ],
 });

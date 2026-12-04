@@ -6,6 +6,9 @@ import { formatIst, formatRange, plural } from "@/lib/approvals/format";
 import { getLeave, type TimelineEntry } from "@/lib/approvals/service";
 import { pageEmployeeContext } from "@/lib/employees/context";
 import { AppError } from "@/lib/http";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Leave request" };
 
 const VIA: Record<string, string> = {
   manager: "manager",
@@ -57,7 +60,10 @@ export default async function LeaveDetailPage({
   return (
     <main>
       <p className="mb-2 text-sm">
-        <Link href="/leave" className="underline">
+        <Link
+          href="/leave"
+          className="inline-flex min-h-11 items-center underline"
+        >
           ← Leave
         </Link>
       </p>

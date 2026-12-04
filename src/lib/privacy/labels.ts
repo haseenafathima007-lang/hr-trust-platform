@@ -3,7 +3,8 @@ import { FIELD_LABELS } from "@/lib/ingest/labels";
 
 const SPECIAL: Record<string, string> = {
   "*masked*": "Masked PAN, Aadhaar and bank account",
-  profile: "Profile",
+  profile: "Profile (contact details)",
+  private_details: "Date of birth, address and emergency contact",
   gross: "Salary",
   basic: "Salary (basic)",
   "bank_account,pan,gross": "Bank account, PAN and salary (payroll export)",

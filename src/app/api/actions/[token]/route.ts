@@ -1,5 +1,5 @@
 import { performAction } from "@/lib/actions/handlers";
-import { clientIp, rateLimit } from "@/lib/actions/rate-limit";
+import { enforce, ipKey, keysOf } from "@/lib/rate-limit";
 import { fail, ok, withHandler } from "@/lib/http";
 
 type Params = { params: Promise<{ token: string }> };
@@ -17,16 +17,13 @@ const STATUS = {
 /** POST { choice, newValue?, note? } from a no-login action link. */
 export const POST = withHandler(
   async (request: Request, { params }: Params) => {
-    if (!rateLimit(`action:${clientIp(request.headers)}`))
-      return fail(
-        "RATE_LIMITED",
-        "Too many attempts. Try again in a few minutes.",
-        429,
-      );
-    const result = await performAction(
-      (await params).token,
-      await request.json(),
+    const { token } = await params;
+    // 10 per minute per IP, and per link (no user is signed in here).
+    enforce(
+      "action",
+      keysOf(ipKey(request.headers), `token:${token.slice(0, 16)}`),
     );
+    const result = await performAction(token, await request.json());
     const response = result.ok
       ? ok(result)
       : fail(result.code, result.message, STATUS[result.code]);

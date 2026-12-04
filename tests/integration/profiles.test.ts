@@ -138,7 +138,7 @@ describe("profiles", () => {
   test("a manager sees a report without identity fields, the view is logged, and gets 404 for anyone else", async () => {
     const views = () =>
       count(
-        `select count(*) from access_log where org_id='${org}' and actor_id='${actors.manager.employee}' and subject_employee_id='${actors.employee.employee}' and field_name='*masked*' and action='view'`,
+        `select count(*) from access_log where org_id='${org}' and actor_id='${actors.manager.employee}' and subject_employee_id='${actors.employee.employee}' and field_name='profile' and action='view'`,
       );
     const before = views();
     const profile = await getProfile(
@@ -146,7 +146,19 @@ describe("profiles", () => {
       actors.employee.employee,
     );
     expect(views()).toBe(before + 1);
-    expect(profile.sections.map((s) => s.title)).toEqual(["Work", "Contact"]);
+    expect(profile.sections.map((s) => s.title)).toEqual([
+      "Work",
+      "Contact",
+      "Salary",
+    ]);
+    // Salary exists but has no value for a manager; "Try to view" is refused and logged.
+    expect(
+      profile.sections.find((s) => s.title === "Salary")?.fields[0],
+    ).toMatchObject({
+      value: "Not available to your role",
+      revealable: false,
+      attemptable: true,
+    });
     expect(JSON.stringify(profile)).not.toMatch(/XXXX-XXXX/);
     await expect(
       getProfile(ctxOf("manager"), actors.payroll.employee),
