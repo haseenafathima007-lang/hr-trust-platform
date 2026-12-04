@@ -97,11 +97,16 @@ Exports decrypt bank account, PAN and gross on the server, write one `access_log
 | --- | --- | --- | --- |
 | GET | `/api/reports/presets` | employee | Preset questions for the caller's role |
 | POST | `/api/reports/ask` | employee | `{ question }` → `{ spec, result, chart }` or `{ refused: true, reason }` |
+| POST | `/api/reports/run` | employee | `{ presetId }` runs one of the caller's presets without the model |
+
+Reports notes: `question` is 3 to 300 characters; 20 questions per user per 10 minutes (429 `RATE_LIMITED`; in-memory per server process). A successful answer is `{ refused: false, question, spec, description, chart, result: { columns, rows: [{ groups, bucket, value }] }, source: "model"|"fallback"|"preset" }`; `description` states the spec in plain words. A refusal is `{ refused: true, category, reason }` and writes an `access_log` `denied` row with `field_name` `report:<category>` (`salary`, `identity`, `bank`, `address`, `date_of_birth`, `phone`, `other`) and no subject. Every question is stored in `report_queries` with its spec (null when refused) and `allowed`. Specs run through `run_report()` with the caller's session, so RLS limits the rows (RPT-2). Presets: `{ presets: [{ id, label, spec, description }] }`, 6 to 8 per role.
 
 ## Dashboard
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/dashboard` | employee | Role-specific widgets (see PRODUCT_SPEC §4.7) |
+
+Dashboard notes: hr/admin get `{ kind: "staff", headcount, freshnessScore, pendingApprovals, medianApprovalMinutes, autoApprovedPct, decidedLast30, openReview, deniedLast30, payroll: { id, period, criticalIssues, warning, openIssues, ready } | null }`. Managers get `{ kind: "manager", pending, away, self }`, payroll `{ kind: "payroll", check, nextPeriod, self }`, employees `{ kind: "employee", balances, pending, nudges }`. `/home` renders the same data as tiles.
 
 ## Admin
 | Method | Path | Role | Purpose |

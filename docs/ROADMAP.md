@@ -55,10 +55,10 @@ Tick items as they merge. Each phase has its prompts in `prompts/`.
 - [x] Log integrity verification page
 
 ## Phase 7: Reports and dashboard
-- [ ] Query spec schema and compiler
-- [ ] AI spec generation with refusal path
-- [ ] Presets per role
-- [ ] Role dashboards with metrics
+- [x] Query spec schema and compiler
+- [x] AI spec generation with refusal path
+- [x] Presets per role
+- [x] Role dashboards with metrics
 
 ## Phase 8: Hardening and demo
 - [ ] Security headers, rate limits, upload checks

@@ -50,6 +50,7 @@ async function seed() {
         full_name: names[i] ?? "Nimbus Demo " + number,
         email,
         phone: "+919000000" + number,
+        date_of_joining: joiningDate(i),
         department_id: deps.data[i % 4]!.id,
         manager_id:
           i === 4 || (i >= 5 && i <= 11)
@@ -145,6 +146,19 @@ async function seed() {
     "Seeded Nimbus Retail: 25 employees, 1 new joiner and 5 demo logins.",
   );
 }
+/**
+ * Demo joining dates for the reports (Phase 7): the five demo logins joined in earlier years, the
+ * rest across this year's earlier months. Never in the current month, so the only joiner this month
+ * stays Jaya (Phase 5 payroll story).
+ */
+function joiningDate(i: number): string {
+  const [y, m] = istToday().split("-").map(Number) as [number, number];
+  if (i < 5) return `${y - 3 + (i % 3)}-${pad2(((i * 2) % 12) + 1)}-10`;
+  const months = m > 1 ? m - 1 : 12;
+  const year = m > 1 ? y : y - 1;
+  return `${year}-${pad2(((i - 5) % months) + 1)}-${pad2(1 + ((i * 7) % 27))}`;
+}
+
 // ---------- payroll inputs (Phase 5 demo) ----------
 
 const JOINER = employeeId(25);

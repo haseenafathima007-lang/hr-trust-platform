@@ -1134,6 +1134,14 @@ isOneToOne: false
 "remind_leave":
 { Args: { "p_assigned_before": string,"p_request": string }; Returns: boolean
                            },
+"report_fields":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "field": string,"field_type": string,"view_name": string
+            }[]
+                           },
+"report_sql":
+{ Args: { "p": Json }; Returns: string
+                           },
 "require_access_log_reader":
 { Args: { "p_subject": string }; Returns: string
                            },
@@ -1142,6 +1150,11 @@ isOneToOne: false
                            },
 "require_payroll_role":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"run_report":
+{ Args: { "p": Json }; Returns: {
+              "bucket": string,"g1": string,"g2": string,"value": number
+            }[]
                            },
 "subject_access_log":
 { Args: { "p_before"?: number,"p_filter"?: string,"p_limit"?: number,"p_subject": string }; Returns: {

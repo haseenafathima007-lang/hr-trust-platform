@@ -309,6 +309,15 @@ No sensitive columns. Created with `security_invoker = true` so RLS of the calle
 - `v_report_leave`: employee_id, department, leave_type_code, start_date, end_date, days, status, created_at, decided_at
 - `v_report_attendance`: employee_id, department, date, status
 
+Report functions (migration 0018), all callable by `authenticated`:
+| Function | Purpose |
+| --- | --- |
+| `report_fields()` | The allow-list: (view, field, type) for exactly the columns above. `src/lib/reports/spec.ts` `ALLOWED_FIELDS` must match it (integration test) |
+| `report_sql(spec jsonb)` | Builds the statement from a spec. Identifiers are the allow-list's own strings via `format('%I')`; operators, functions, casts and sort directions come from fixed branches; every value is read from the bound parameter `$1` (for example `($1->'filters'->0->'value' #>> '{}')::date`) and never written into the SQL text. Raises 22023 on anything outside the allow-list |
+| `run_report(spec jsonb)` | `SECURITY INVOKER`: runs `report_sql(spec)` with `using spec`, so the caller's RLS applies through the `security_invoker` views. Returns `(g1 text, g2 text, bucket date, value numeric)` |
+
+Refused report questions are logged in `access_log` with `subject_employee_id` null and `field_name` `report:<category>`.
+
 ## 10. RLS summary
 
 | Table | employee | manager | hr / admin | payroll |
