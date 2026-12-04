@@ -9,6 +9,7 @@ export const implemented = new Set([
   "review",
   "leave",
   "payroll",
+  "reports",
   "privacy",
   "admin",
 ]);
