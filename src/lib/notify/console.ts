@@ -2,11 +2,18 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/db/admin";
 import type { Notifier } from "./provider";
-export async function getOutbox(orgId: string) {
-  const { data, error } = await createAdminClient()
+/**
+ * Development outbox. `recipientId` limits it to one person's own messages (everyone except HR and
+ * admins): live action links are bearer credentials, so nobody may read another person's links.
+ */
+export async function getOutbox(orgId: string, recipientId?: string) {
+  let query = createAdminClient()
     .from("notifications")
     .select("*")
-    .eq("org_id", z.uuid().parse(orgId))
+    .eq("org_id", z.uuid().parse(orgId));
+  if (recipientId !== undefined)
+    query = query.eq("recipient_employee_id", z.uuid().parse(recipientId));
+  const { data, error } = await query
     .order("sent_at", { ascending: false })
     .limit(200);
   if (error) throw new Error("Outbox read failed");

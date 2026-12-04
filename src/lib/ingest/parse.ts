@@ -57,10 +57,15 @@ function readCsv(bytes: Uint8Array): RawRow[] {
 }
 
 function readXlsx(bytes: Uint8Array): ParsedSheet {
+  // Values only: cached cell values are read, formulas (including external links) are never parsed
+  // or evaluated, and VBA is ignored (macro files are refused at upload).
   const workbook = XLSX.read(bytes, {
     type: "array",
     cellDates: false,
     cellNF: true,
+    cellFormula: false,
+    cellHTML: false,
+    bookVBA: false,
   });
   for (const sheetName of workbook.SheetNames) {
     const sheet = workbook.Sheets[sheetName];

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -44,6 +45,7 @@ export function PostButton({
             const b = (await res?.json().catch(() => null)) as {
               error?: { message?: string };
             } | null;
+            toast(b?.error?.message ?? "Something went wrong.", "error");
             return setState({
               kind: "error",
               message: b?.error?.message ?? "Something went wrong.",

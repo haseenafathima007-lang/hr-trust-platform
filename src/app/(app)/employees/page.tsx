@@ -3,6 +3,9 @@ import { FreshnessBadge } from "@/components/employees/FreshnessBadge";
 import { PageHeader } from "@/components/ingest/ui";
 import { pageEmployeeContext } from "@/lib/employees/context";
 import { ListQuerySchema, listEmployees } from "@/lib/employees/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Employees" };
 
 export default async function EmployeesPage({
   searchParams,
@@ -21,7 +24,10 @@ export default async function EmployeesPage({
         description={`${employees.length} record${employees.length === 1 ? "" : "s"} you can see.`}
         action={
           staff ? (
-            <Link href="/change-requests" className="underline">
+            <Link
+              href="/change-requests"
+              className="inline-flex min-h-11 items-center underline"
+            >
               Change requests
             </Link>
           ) : null
@@ -73,7 +79,7 @@ export default async function EmployeesPage({
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/employees/${e.id}`}
-                  className="font-medium underline"
+                  className="inline-flex min-h-11 items-center font-medium underline"
                 >
                   {e.fullName}
                 </Link>

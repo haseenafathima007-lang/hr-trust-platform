@@ -11,6 +11,9 @@ import { pageEmployeeContext } from "@/lib/employees/context";
 import { getProfile, type ProfileField } from "@/lib/employees/service";
 import { AppError } from "@/lib/http";
 import { getOffboarding, orgRetention } from "@/lib/privacy/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Employee profile" };
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
@@ -68,7 +71,10 @@ export default async function ProfilePage({
     <main>
       {ctx.role !== "employee" ? (
         <p className="mb-2 text-sm">
-          <Link href="/employees" className="underline">
+          <Link
+            href="/employees"
+            className="inline-flex min-h-11 items-center underline"
+          >
             ← Employees
           </Link>
         </p>
@@ -168,11 +174,12 @@ export default async function ProfilePage({
                       >
                         {f.value ?? "Not on file"}
                       </span>
-                      {f.revealable ? (
+                      {f.revealable || f.attemptable ? (
                         <RevealButton
                           employeeId={profile.id}
                           field={f.field}
                           label={f.label}
+                          attempt={!!f.attemptable}
                         />
                       ) : null}
                       {f.changeRequestable && !f.pendingChange ? (

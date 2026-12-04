@@ -5,6 +5,9 @@ import { ResolveForm } from "@/components/ingest/ResolveForm";
 import { PageHeader } from "@/components/ingest/ui";
 import { pageIngestContext } from "@/lib/ingest/context";
 import { getReviewItem } from "@/lib/ingest/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Review item" };
 
 export default async function ReviewItemPage({
   params,
@@ -19,7 +22,10 @@ export default async function ReviewItemPage({
   return (
     <main>
       <p className="mb-2 text-sm">
-        <Link href={`/review?batch=${item.batchId}`} className="underline">
+        <Link
+          href={`/review?batch=${item.batchId}`}
+          className="inline-flex min-h-11 items-center underline"
+        >
           ← Review queue
         </Link>
       </p>

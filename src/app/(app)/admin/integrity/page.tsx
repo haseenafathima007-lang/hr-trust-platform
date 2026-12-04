@@ -1,6 +1,9 @@
 import { IntegrityCards } from "@/components/privacy/IntegrityCards";
 import { pageEmployeeContext } from "@/lib/employees/context";
 import { checkLogIntegrity } from "@/lib/privacy/integrity";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Log integrity" };
 
 /** PRV-6: admin page that recomputes the audit and access log hash chains. */
 export default async function IntegrityPage() {

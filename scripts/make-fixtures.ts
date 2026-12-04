@@ -6,9 +6,11 @@
  * Run: pnpm fixtures:make
  *
  * Population (102 distinct people):
- *  - head_office_master.xlsx: 50 employees (HO-1001..), title rows above the header, DOB as Excel dates.
+ *  - head_office_master.xlsx: 50 employees (HO-1001..), title rows above the header, DOB as Excel dates,
+ *    with bank account and IFSC (so imported people can be paid; Phase 8 demo).
  *  - store_staff_2024.csv: 45 rows. 18 are head-office people with name variants
  *    (case, initials, reordering); 4 of those have a changed phone. 27 are new store staff.
+ *    Every row carries the person's salary account and IFSC.
  *  - payroll_bank_details.xlsx: 40 rows. 14 head-office people (one appears twice with two
  *    different bank accounts), 24 new contractors, and 1 new contractor who shares a bank
  *    account with a head-office person.
@@ -305,6 +307,8 @@ function headOffice() {
     "PAN No",
     "Aadhaar No",
     "Monthly Gross",
+    "Bank Account Number",
+    "Bank IFSC",
   ];
   const rows = ho.map((p, i) => [
     p.code,
@@ -328,6 +332,8 @@ function headOffice() {
     p.pan,
     p.aadhaar,
     p.gross.toLocaleString("en-IN"),
+    p.bank,
+    p.ifsc,
   ]);
   writeXlsx(
     "head_office_master.xlsx",
@@ -355,6 +361,8 @@ function storeStaff() {
     "Desig",
     "Joining Date",
     "Staff ID",
+    "Salary Account",
+    "IFSC",
   ];
   const rows: string[][] = [];
   ho.slice(0, 18).forEach((p, k) => {
@@ -370,6 +378,8 @@ function storeStaff() {
       pickOne(DESIGS),
       iso(p.doj),
       p.code,
+      p.bank,
+      p.ifsc,
     ]);
   });
   storeNew.forEach((p, k) => {
@@ -382,6 +392,8 @@ function storeStaff() {
       pickOne(DESIGS),
       iso(p.doj),
       p.code,
+      p.bank,
+      p.ifsc,
     ]);
   });
   const csv = [header, ...rows]

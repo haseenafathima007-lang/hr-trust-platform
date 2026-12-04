@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -38,6 +39,7 @@ export function OverrideButton({
       return setError(b?.error?.message ?? "Could not save the override.");
     }
     dialog.current?.close();
+    toast(`Override recorded for ${employeeName}.`);
     router.refresh();
   }
 

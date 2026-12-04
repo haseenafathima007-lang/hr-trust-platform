@@ -9,6 +9,9 @@ import {
   getAccessLog,
   orgRetention,
 } from "@/lib/privacy/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Who viewed my data" };
 
 /** PRV-4: the signed-in employee's own "Who viewed my data" page, plus the data notice. */
 export default async function PrivacyPage({

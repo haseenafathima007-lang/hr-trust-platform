@@ -1,6 +1,9 @@
 import { getSession } from "@/lib/auth/session";
 import { navigation } from "@/lib/auth/nav";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Coming soon" };
 export default async function ComingSoon({
   searchParams,
 }: {

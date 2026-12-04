@@ -10,6 +10,9 @@ import {
 import { pageIngestContext } from "@/lib/ingest/context";
 import { formatDuration } from "@/lib/ingest/labels";
 import { getBatch } from "@/lib/ingest/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Import summary" };
 
 export default async function BatchSummaryPage({
   params,
@@ -24,7 +27,10 @@ export default async function BatchSummaryPage({
   return (
     <main>
       <p className="mb-2 text-sm">
-        <Link href="/imports" className="underline">
+        <Link
+          href="/imports"
+          className="inline-flex min-h-11 items-center underline"
+        >
           ← Imports
         </Link>
       </p>

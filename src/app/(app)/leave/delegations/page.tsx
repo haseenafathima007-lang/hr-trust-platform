@@ -5,6 +5,9 @@ import { istToday } from "@/lib/approvals/dates";
 import { formatRange } from "@/lib/approvals/format";
 import { delegateCandidates, listDelegations } from "@/lib/approvals/service";
 import { pageEmployeeContext } from "@/lib/employees/context";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Delegations" };
 
 export default async function DelegationsPage() {
   const ctx = await pageEmployeeContext(["manager", "hr", "admin"]);
@@ -15,7 +18,10 @@ export default async function DelegationsPage() {
   return (
     <main>
       <p className="mb-2 text-sm">
-        <Link href="/leave" className="underline">
+        <Link
+          href="/leave"
+          className="inline-flex min-h-11 items-center underline"
+        >
           ← Leave
         </Link>
       </p>

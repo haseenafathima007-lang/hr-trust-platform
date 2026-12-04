@@ -6,6 +6,9 @@ import { formatIst } from "@/lib/approvals/format";
 import { pageEmployeeContext } from "@/lib/employees/context";
 import { monthLabel } from "@/lib/payroll/period";
 import { listChecks } from "@/lib/payroll/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Payroll inputs" };
 
 export default async function PayrollPage() {
   const ctx = await pageEmployeeContext(["payroll", "hr", "admin"]);

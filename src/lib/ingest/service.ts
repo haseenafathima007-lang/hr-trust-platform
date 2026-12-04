@@ -3,6 +3,11 @@ import { randomUUID } from "node:crypto";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database, Json } from "@/lib/db/types";
+import {
+  readIngestCandidates,
+  readIngestRows,
+  readIngestSnapshot,
+} from "@/lib/audit";
 import { AppError } from "@/lib/http";
 import {
   CANONICAL_FIELDS,
@@ -41,6 +46,7 @@ import {
 } from "./seal";
 import {
   ALLOWED_TYPES,
+  MAX_FILE_BYTES,
   extensionOf,
   storageName,
   validateUploads,
@@ -97,9 +103,7 @@ async function snapshot(
   ctx: IngestContext,
   employeeId: string,
 ): Promise<Snapshot> {
-  const { data, error } = await ctx.supabase.rpc("ingest_employee_snapshot", {
-    p_employee: employeeId,
-  });
+  const { data, error } = await readIngestSnapshot(ctx.supabase, employeeId);
   fromDb(error, "Employee");
   if (!data) throw notFound("Employee");
   return SnapshotSchema.parse(data);
@@ -401,8 +405,21 @@ export async function createBatch(
   const heads = await Promise.all(
     files.map(async (f) => new Uint8Array(await f.slice(0, 8).arrayBuffer())),
   );
+  // Workbooks are read whole (≤ 10 MB) to refuse macro-enabled files renamed to .xlsx.
+  const bodies = await Promise.all(
+    files.map(async (f) =>
+      extensionOf(f.name) === "xlsx" && f.size <= MAX_FILE_BYTES
+        ? new Uint8Array(await f.arrayBuffer())
+        : undefined,
+    ),
+  );
   const issues = validateUploads(
-    files.map((f, i) => ({ name: f.name, size: f.size, head: heads[i] })),
+    files.map((f, i) => ({
+      name: f.name,
+      size: f.size,
+      head: heads[i],
+      bytes: bodies[i],
+    })),
   );
   if (issues.length) throw invalid("One or more files were rejected.");
 
@@ -669,7 +686,7 @@ async function loadCandidates(
         .map(map),
     ),
   ];
-  const { data, error } = await ctx.supabase.rpc("ingest_candidates", {
+  const { data, error } = await readIngestCandidates(ctx.supabase, {
     p_emails: set((v) => v.email),
     p_phones: set((v) => v.phone),
     p_codes: set((v) => v.employee_code),
@@ -809,11 +826,11 @@ async function assignManagers(
 ): Promise<void> {
   if (managers.size === 0) return;
   const emails = [...new Set(managers.values())];
-  const { data, error } = await ctx.supabase
-    .from("employees")
-    .select("id,email")
-    .eq("org_id", ctx.orgId)
-    .in("email", emails);
+  // Email is not readable directly (0019); this returns ids only for emails we already hold.
+  const { data, error } = await ctx.supabase.rpc(
+    "ingest_employee_ids_by_email",
+    { p_emails: emails },
+  );
   fromDb(error, "Manager lookup");
   const byEmail = new Map<string, string>();
   for (const e of data ?? [])
@@ -1097,9 +1114,7 @@ const RowPayloadSchema = z.array(
 
 async function rowPayload(ctx: IngestContext, ids: string[]) {
   if (ids.length === 0) return [];
-  const { data, error } = await ctx.supabase.rpc("ingest_row_payload", {
-    p_rows: ids,
-  });
+  const { data, error } = await readIngestRows(ctx.supabase, ids);
   fromDb(error, "Row payload");
   return RowPayloadSchema.parse(data ?? []);
 }

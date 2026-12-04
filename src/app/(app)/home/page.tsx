@@ -19,6 +19,9 @@ import {
   type EmployeeContext,
 } from "@/lib/employees/service";
 import { FIELD_LABELS } from "@/lib/ingest/labels";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Home" };
 
 /** One dashboard tile; the whole tile links to its page. Empty values show `empty` instead. */
 function Tile({
@@ -169,7 +172,10 @@ async function StaffHome({
                 key={r.employeeId}
                 className="flex flex-wrap items-center justify-between gap-2 p-3"
               >
-                <Link href={`/employees/${r.employeeId}`} className="underline">
+                <Link
+                  href={`/employees/${r.employeeId}`}
+                  className="inline-flex min-h-11 items-center underline"
+                >
                   {r.name}
                 </Link>
                 <FreshnessBadge score={r.score} />
@@ -288,7 +294,10 @@ async function MySection({ ctx }: { ctx: EmployeeContext }) {
             <ul className="mt-2 space-y-1">
               {d.pending.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/leave/${r.id}`} className="underline">
+                  <Link
+                    href={`/leave/${r.id}`}
+                    className="inline-flex min-h-11 items-center underline"
+                  >
                     {formatRange(r.start_date, r.end_date)} ·{" "}
                     {plural(Number(r.days), "day")}
                   </Link>
@@ -318,7 +327,10 @@ async function MySection({ ctx }: { ctx: EmployeeContext }) {
             </ul>
           )}
           <p className="mt-3 text-sm">
-            <Link href="/privacy" className="underline">
+            <Link
+              href="/privacy"
+              className="inline-flex min-h-11 items-center underline"
+            >
               Who viewed my data
             </Link>
           </p>

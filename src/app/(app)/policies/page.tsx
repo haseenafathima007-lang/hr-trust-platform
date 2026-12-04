@@ -2,6 +2,9 @@ import { PolicyEditor, PolicyToggle } from "@/components/leave/PolicyEditor";
 import { PageHeader } from "@/components/ingest/ui";
 import { listPolicies } from "@/lib/approvals/service";
 import { pageEmployeeContext } from "@/lib/employees/context";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Leave policies" };
 
 export default async function PoliciesPage() {
   const ctx = await pageEmployeeContext(["hr", "admin"]);

@@ -29,12 +29,12 @@ test("Manoj is blocked from salaries and other teams; Esha sees the blocked atte
     data: { field: "gross", reason: "Checking what my team earns" },
   });
   expect(reveal.status()).toBe(403);
-  // Her profile shows no salary section to him.
+  // Her profile shows him that salary exists, never its value.
   await manoj.goto(`/employees/${ESHA}`);
   await expect(
     manoj.getByRole("heading", { name: "Esha Employee" }),
   ).toBeVisible();
-  await expect(manoj.getByRole("heading", { name: "Salary" })).toHaveCount(0);
+  await expect(manoj.getByText("Not available to your role")).toBeVisible();
   // Someone outside his team is simply not found.
   const other = await manoj.goto(`/employees/${POOJA}`);
   expect(other?.status()).toBe(404);

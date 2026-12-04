@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -55,6 +56,7 @@ export function OffboardButton({
       return setError(b?.error?.message ?? "Could not schedule offboarding.");
     }
     dialog.current?.close();
+    toast(`Offboarding scheduled for ${employeeName}.`);
     router.refresh();
   }
 

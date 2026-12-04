@@ -22,7 +22,17 @@ const serverSchema = z.object({
   CRON_SECRET: required,
   // Demo only: divides the 24 h reminder and 48 h escalation thresholds (1440 → 1 and 2 minutes).
   APPROVAL_SLA_SCALE: z.coerce.number().positive().default(1),
-  DEMO_MODE: z.enum(["true", "false"]).transform((value) => value === "true"),
+  // Rate limits use X-Forwarded-For / X-Real-IP only when a trusted proxy sets them (it must
+  // overwrite, not append, client-supplied values). Off: per-IP limits are skipped.
+  TRUST_PROXY: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  // Demo only: enables the hidden /demo controls for HR and admins. Off unless set to "true".
+  DEMO_MODE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
   LLM_PROVIDER: z.enum(["mock", "openai", "anthropic"]),
   OPENAI_API_KEY: optional,
   OPENAI_MODEL: optional,

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -33,8 +34,10 @@ export function DecisionControls({
       const b = (await res?.json().catch(() => null)) as {
         error?: { message?: string };
       } | null;
+      toast(b?.error?.message ?? "Could not save the decision.", "error");
       return setError(b?.error?.message ?? "Could not save the decision.");
     }
+    toast(`Decision saved for ${employeeName}.`);
     router.refresh();
   }
 

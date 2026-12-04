@@ -3,6 +3,9 @@ import { PostButton } from "@/components/employees/ActionButtons";
 import { PageHeader } from "@/components/ingest/ui";
 import { pageEmployeeContext } from "@/lib/employees/context";
 import { listChangeRequests } from "@/lib/employees/service";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Change requests" };
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium",

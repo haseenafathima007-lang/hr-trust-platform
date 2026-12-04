@@ -8,6 +8,10 @@ Route handlers under `src/app/api`. All requests and responses are JSON unless n
 
 Error codes: `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `VALIDATION_FAILED` (422, includes `details`), `CONFLICT` (409), `RATE_LIMITED` (429), `INTERNAL` (500).
 
+Rate limits (in memory, per server process; 429 `RATE_LIMITED`): `POST /api/actions/*` 10 per minute per IP and per link; `GET /a/*` 60 per minute per IP and per link; `POST /api/reports/ask` 20 per 10 minutes per user and per IP; `POST /api/imports` 5 per minute per user and per IP; sign-in 10 failed attempts per 10 minutes per IP and per email (successful sign-ins are not counted). Per-IP keys apply only with `TRUST_PROXY=true` (a proxy that overwrites `X-Forwarded-For`/`X-Real-IP`); otherwise client-sent headers are ignored, the per-user, per-email and per-link keys apply, and failed sign-ins are also capped at 100 per 10 minutes across all accounts.
+
+Every route handler is wrapped in `withHandler` (typed JSON errors, no stack traces). Public routes: `/api/health`, `/api/actions/:token` (token-authorized), `/api/cron/*` (`Bearer $CRON_SECRET`).
+
 Roles in brackets are the minimum required. RLS still applies.
 
 ## Health
@@ -27,7 +31,7 @@ Roles in brackets are the minimum required. RLS still applies.
 | POST | `/api/review/:itemId/resolve` | hr | Body `{ resolution: "linked"|"created"|"discarded", fieldChoices?: { field: "existing"|"incoming" } }` |
 | POST | `/api/merges/:mergeId/undo` | hr | Reverse a merge |
 
-Ingestion notes: roles hr and admin. `POST /api/imports` takes multipart field `files` (repeatable; `.xlsx .csv .pdf .png .jpg`, ≤ 10 MB each, ≤ 20 files, content checked against the extension); rejections return 422 with `details: [{ index, code, message }]`. `GET .../mapping` also returns `files: [{ fileId, fileName, source, headers, sample }]` (sample masked by `maskSample`) and `scanFiles`. `PUT .../mapping` body `{ mapping: { fileId: { header: field | null } } }`, returns `{ batchId, stats }`; 409 if the batch was already processed. `GET /api/review` also accepts `batchId`; each item's `conflicts` lists `{ field, existingSource, incomingSource }` only, with no values. Values appear on the item page, and reading them is written to the subject's access log. Undo returns 409 when the merge is not the employee's newest change or was a `create`. Stats: `{ rows_read, created, auto_linked, in_review, discarded, errors, duration_ms, open_review }`.
+Ingestion notes: roles hr and admin. `POST /api/imports` takes multipart field `files` (repeatable; `.xlsx .csv .pdf .png .jpg`, ≤ 10 MB each, ≤ 20 files, content checked against the extension by magic bytes; macro-enabled or legacy Excel files, including a `.xlsm` renamed to `.xlsx`, are refused with code `macro_enabled`; workbooks are read as cached values only, never formulas); rejections return 422 with `details: [{ index, code, message }]`. `GET .../mapping` also returns `files: [{ fileId, fileName, source, headers, sample }]` (sample masked by `maskSample`) and `scanFiles`. `PUT .../mapping` body `{ mapping: { fileId: { header: field | null } } }`, returns `{ batchId, stats }`; 409 if the batch was already processed. `GET /api/review` also accepts `batchId`; each item's `conflicts` lists `{ field, existingSource, incomingSource }` only, with no values. Values appear on the item page, and reading them is written to the subject's access log. Undo returns 409 when the merge is not the employee's newest change or was a `create`. Stats: `{ rows_read, created, auto_linked, in_review, discarded, errors, duration_ms, open_review }`.
 
 ## Employees
 | Method | Path | Role | Purpose |
@@ -76,7 +80,7 @@ Leave notes: `POST /api/leave` body `{ leaveType: "CL"|"SL"|"EL"|"LOP", startDat
 | GET | `/a/:token` | Page showing the action (approve/reject leave, confirm field) |
 | POST | `/api/actions/:token` | Body `{ choice, note?, newValue? }`. Validates hash, expiry, recipient, unused; applies; marks used |
 
-Action notes: viewing `/a/:token` never consumes the link. A link stops working (410) once its recipient has left (exited or disabled login), even if it was issued after the exit. Nudge choices are `confirm` and `update`; updates to PAN, Aadhaar, bank account or IFSC create a change request. Errors: 404 invalid, 410 expired or revoked, 409 already used, 422 validation, 429 rate limited. Both paths send `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Cache-Control: no-store`. `POST /api/cron/freshness` returns `{ scanned, nudged }`.
+Action notes: viewing `/a/:token` never consumes the link. The development outbox (`/dev/outbox`, non-production only) shows HR and admins every message and everyone else only their own, because a link acts as its recipient. A link stops working (410) once its recipient has left (exited or disabled login), even if it was issued after the exit. Nudge choices are `confirm` and `update`; updates to PAN, Aadhaar, bank account or IFSC create a change request. Errors: 404 invalid, 410 expired or revoked, 409 already used, 422 validation, 429 rate limited. Both paths send `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Cache-Control: no-store`. `POST /api/cron/freshness` returns `{ scanned, nudged }`.
 
 ## Payroll inputs
 | Method | Path | Role | Purpose |
@@ -112,7 +116,13 @@ Dashboard notes: hr/admin get `{ kind: "staff", headcount, freshnessScore, pendi
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/admin/log-integrity` | admin | `{ auditLog: { ok, firstBrokenId, entries }, accessLog: { ok, firstBrokenId, entries }, checkedAt }`, recomputed in TypeScript with the admin's session |
-| PATCH | `/api/admin/users/:id/role` | admin | Change role |
+| PATCH | `/api/admin/users/:id/role` | admin | Change role (not built; roles are set by the seed) |
+
+## Demo (only when `DEMO_MODE=true`; 404 otherwise)
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/demo/run-jobs` | hr | Run escalations, freshness nudges and offboarding now for the caller's org |
+| POST | `/api/demo/fast-forward` | hr | Move open leave requests 48 hours into the past (audit-logged) |
 
 ## Cron
 | Method | Path | Auth | Purpose |

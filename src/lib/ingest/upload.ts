@@ -31,7 +31,8 @@ export interface UploadIssue {
     | "bad_type"
     | "too_large"
     | "empty"
-    | "content_mismatch";
+    | "content_mismatch"
+    | "macro_enabled";
   message: string;
 }
 
@@ -56,9 +57,28 @@ export function contentMatches(
   return MAGIC[ext].every((byte, i) => head[i] === byte);
 }
 
+const MACRO_EXTENSIONS = /\.(xlsm|xltm|xlsb|xlam|xls|docm)$/i;
+
+/**
+ * True when a workbook carries a VBA project or a macro-enabled content type. File names inside the
+ * ZIP container are stored as plain ASCII, so a renamed .xlsm still shows these markers.
+ */
+export function hasMacros(bytes: Uint8Array): boolean {
+  const text = new TextDecoder("latin1").decode(bytes);
+  return /vbaProject\.bin|vbaProjectSignature|macroEnabled|application\/vnd\.ms-excel\.sheet\.macro/i.test(
+    text,
+  );
+}
+
 /** Checks names and sizes (client and server). Pass `head` (first bytes) to also check content (server). */
 export function validateUploads(
-  files: readonly { name: string; size: number; head?: Uint8Array }[],
+  files: readonly {
+    name: string;
+    size: number;
+    head?: Uint8Array;
+    /** Whole file (server, workbooks): checked for macros. */
+    bytes?: Uint8Array;
+  }[],
 ): UploadIssue[] {
   const issues: UploadIssue[] = [];
   if (files.length === 0)
@@ -78,6 +98,15 @@ export function validateUploads(
   files.forEach((file, index) => {
     const ext = extensionOf(file.name);
     const base = { index, fileName: file.name };
+    if (!ext && MACRO_EXTENSIONS.test(file.name)) {
+      issues.push({
+        ...base,
+        code: "macro_enabled",
+        message:
+          "Macro-enabled or legacy Excel files are not accepted. Save the sheet as .xlsx and try again.",
+      });
+      return;
+    }
     if (!ext) {
       issues.push({
         ...base,
@@ -99,6 +128,13 @@ export function validateUploads(
         ...base,
         code: "content_mismatch",
         message: "The file content does not match its extension.",
+      });
+    else if (ext === "xlsx" && file.bytes && hasMacros(file.bytes))
+      issues.push({
+        ...base,
+        code: "macro_enabled",
+        message:
+          "This workbook contains macros. Save it as a plain .xlsx without macros and try again.",
       });
   });
   return issues;

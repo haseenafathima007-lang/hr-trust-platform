@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { getOutbox } from "@/lib/notify/console";
@@ -14,18 +15,37 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 
-/** Development only: every message the console notifier "sent", newest first, with working links. */
+/**
+ * Development only: messages the console notifier "sent", newest first, with working links. HR and
+ * admins see all of them; everyone else sees only their own.
+ */
 export default async function OutboxPage() {
   if (process.env.NODE_ENV === "production") notFound();
   const session = await getSession();
   if (!session) redirect("/login");
-  const messages = await getOutbox(session.orgId);
+  // HR and admins see the whole organization's outbox; everyone else only messages sent to them
+  // (Phase 8 review: another person's approval link would let you act as them).
+  const staff = session.role === "hr" || session.role === "admin";
+  const messages = await getOutbox(
+    session.orgId,
+    staff ? undefined : session.employeeId,
+  );
   return (
     <main className="mx-auto max-w-3xl px-4 py-6">
+      <p className="mb-2 text-sm">
+        <Link
+          href="/home"
+          className="inline-flex min-h-11 items-center underline"
+        >
+          ← Home
+        </Link>
+      </p>
       <h1 className="text-2xl font-semibold">Development outbox</h1>
       <p className="mt-1 text-slate-600">
-        Messages sent by the console notifier for your organization. Not
-        available in production.
+        {staff
+          ? "Messages sent by the console notifier for your organization."
+          : "Messages sent to you by the console notifier."}{" "}
+        Not available in production.
       </p>
       {messages.length === 0 ? (
         <p className="mt-6 rounded-lg border border-slate-200 bg-white p-6">

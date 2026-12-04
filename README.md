@@ -50,14 +50,35 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasons behind each cho
 
 ## Quick start
 
-Run the Phase 0 app with Node 20.19+ and pnpm 9.
+Verified from a clean copy of the repository (no `node_modules`, no `.env.local`) on macOS with Node 20.19+ (tested on 26), pnpm 9.15, and Docker Desktop running. The Supabase CLI comes with the project's dev dependencies.
 
 ```bash
-pnpm install
-pnpm dev                          # http://localhost:3000
+git clone <this repository> hr-trust-platform && cd hr-trust-platform
+pnpm install --frozen-lockfile
+pnpm db:start                     # local Supabase: API on 55321, Postgres on 55322; prints the keys
+cp .env.example .env.local
 ```
 
-For local sign-in, start Docker and run `pnpm db:start`. Copy `.env.example` to `.env.local`, set the local Supabase keys, a demo password and independent 32-byte base64 field keys. Run `pnpm db:reset` to rebuild the local database and seed Nimbus Retail with 25 employees. Demo accounts are listed in [the demo script](docs/DEMO_SCRIPT.md). The API uses port 55321 and Postgres uses 55322. Run `pnpm verify:full` for unit and database tests. Integration cleanup is restricted to the fixture tenants created by the suite.
+Fill in `.env.local`:
+
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `ANON_KEY` from `pnpm exec supabase status -o json` |
+| `SUPABASE_SERVICE_ROLE_KEY` | `SERVICE_ROLE_KEY` from the same output |
+| `DEMO_PASSWORD` | any password you like; every demo login uses it |
+| `FIELD_ENCRYPTION_KEY`, `FIELD_HASH_KEY`, `ACTION_TOKEN_SECRET` | three different values from `openssl rand -base64 32` |
+| `CRON_SECRET` | `openssl rand -hex 24` |
+| `DEMO_MODE` | `true` for the hidden `/demo` controls on a demo laptop, otherwise `false` |
+
+Then:
+
+```bash
+pnpm demo:reset                   # migrations + seed + demo state; prints the logins and expected numbers
+pnpm verify                       # lint, typecheck, unit tests
+pnpm dev                          # http://localhost:3000, sign in as hr@example.com
+```
+
+The first `pnpm demo:reset` downloads the OCR language data (`eng.traineddata`, about 5 MB) once, so run it with network access before going offline. `pnpm test:integration` and `pnpm test:e2e` need the local database (`pnpm db:reset` first). For the projector, add `?present=1` to any URL. Demo accounts and the script are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
 ## Common scripts
 
@@ -68,10 +89,11 @@ For local sign-in, start Docker and run `pnpm db:start`. Copy `.env.example` to 
 | `pnpm typecheck` | TypeScript, no emit |
 | `pnpm test` | Unit tests (Vitest) |
 | `pnpm test:integration` | Database and RLS tests against local Supabase (added in Phase 1) |
-| `pnpm test:e2e` | End-to-end tests (Playwright) |
+| `pnpm test:e2e` | End-to-end tests (Playwright); the full demo alone: `pnpm test:demo` |
 | `pnpm db:reset` | Rebuild local database from migrations and seed |
 | `pnpm jobs:run` | Run scheduled jobs once (escalations, freshness nudges, retention) |
-| `pnpm demo:reset` | Reset to the exact demo state (added in Phase 8) |
+| `pnpm demo:reset` | Reset to the exact demo state and print the logins and expected numbers |
+| `pnpm build` | Production build |
 | `pnpm verify` | lint + typecheck + unit tests, run before every pull request |
 | `pnpm verify:full` | verify + integration tests |
 

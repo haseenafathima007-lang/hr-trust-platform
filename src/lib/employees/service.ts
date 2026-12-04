@@ -244,6 +244,8 @@ export interface ProfileField {
   freshness: number | null;
   editable: boolean;
   revealable: boolean;
+  /** Shown to roles without reveal rights; trying is refused and logged (managers and salary). */
+  attemptable?: boolean;
   changeRequestable: boolean;
   pendingChange: boolean;
 }
@@ -317,7 +319,7 @@ export async function getProfile(
   const { data: e, error } = await ctx.supabase
     .from("employees")
     .select(
-      "id,employee_code,full_name,email,phone,department_id,designation,location,manager_id,date_of_joining,date_of_exit,status",
+      "id,employee_code,full_name,department_id,designation,location,manager_id,date_of_joining,date_of_exit,status",
     )
     .eq("org_id", ctx.orgId)
     .eq("id", employeeId)
@@ -339,12 +341,13 @@ export async function getProfile(
     manager,
     pending,
   ] = await Promise.all([
-    seesPrivate
-      ? ctx.supabase.rpc("employee_private_details", { target: employeeId })
+    // Contact and private details (0019). Writes the one access_log 'profile' row for any viewer
+    // who is not the subject; private fields come back only to self, hr and admin.
+    ctx.supabase.rpc("profile_details", { target: employeeId }),
+    // Masked identifiers, only for roles that may see them (logged as '*masked*').
+    seesMasked
+      ? ctx.supabase.rpc("profile_masked", { target: employeeId })
       : null,
-    // Always called: writes the one access_log 'view' row for any viewer who is not the
-    // subject; returns identifiers only to self, hr, admin and payroll.
-    ctx.supabase.rpc("profile_masked", { target: employeeId }),
     seesPrivate
       ? ctx.supabase
           .from("field_provenance")
@@ -434,8 +437,8 @@ export async function getProfile(
     ...(e.date_of_exit ? [make("date_of_exit", e.date_of_exit)] : []),
   ];
   const contact = [
-    make("email", e.email),
-    make("phone", e.phone),
+    make("email", priv?.email ?? null),
+    make("phone", priv?.phone ?? null),
     ...(seesPrivate
       ? [
           make("address", priv?.address ?? null),
@@ -469,6 +472,23 @@ export async function getProfile(
   ];
   // Salary (SECURITY_MODEL §3: M RV for hr, admin and payroll; nothing for the employee or manager).
   const salary: ProfileField[] = [];
+  // A manager sees that salary exists but not the value; trying to view it is refused and logged
+  // (demo step 2:20). The database refuses it either way.
+  if (ctx.role === "manager" && !isSelf)
+    salary.push({
+      field: "gross",
+      label: "Monthly gross (payroll input)",
+      value: "Not available to your role",
+      masked: true,
+      source: null,
+      verifiedAt: null,
+      freshness: null,
+      editable: false,
+      revealable: false,
+      attemptable: true,
+      changeRequestable: false,
+      pendingChange: false,
+    });
   if (staff || ctx.role === "payroll") {
     const latest = await ctx.supabase
       .from("salary_records")

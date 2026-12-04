@@ -68,9 +68,11 @@ test("a delegate approves Esha's 2-day casual leave from a logged-out link", asy
     esha.getByRole("status").filter({ hasText: "Sent for approval" }),
   ).toBeVisible();
 
-  // The delegate's link, from the development outbox.
-  await manoj.goto("/dev/outbox");
-  const message = manoj
+  // The delegate's link, from the development outbox (HR sees everyone's messages; others only
+  // their own).
+  const hr = await signIn(browser, "hr@example.com");
+  await hr.goto("/dev/outbox");
+  const message = hr
     .locator(`li[data-recipient="${DELEGATE_ID}"]`)
     .filter({ hasText: "Leave request from Esha Employee" })
     .first();
@@ -107,13 +109,11 @@ test("a delegate approves Esha's 2-day casual leave from a logged-out link", asy
     .first();
   await expect(row).toBeVisible();
   await row.getByRole("link").click();
-  const timeline = esha
-    .getByRole("region", { name: "Timeline" })
-    .or(
-      esha.locator("section", {
-        has: esha.getByRole("heading", { name: "Timeline" }),
-      }),
-    );
+  const timeline = esha.getByRole("region", { name: "Timeline" }).or(
+    esha.locator("section", {
+      has: esha.getByRole("heading", { name: "Timeline" }),
+    }),
+  );
   await expect(timeline).toContainText("Submitted by Esha Employee");
   await expect(timeline).toContainText(
     `Assigned to ${DELEGATE_NAME} (delegate)`,

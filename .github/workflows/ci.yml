@@ -43,6 +43,11 @@ jobs:
           NOTIFY_PROVIDER: console
         run: pnpm verify
 
+      - name: Dependency audit (production, non-blocking)
+        if: steps.app.outputs.exists == 'true'
+        continue-on-error: true
+        run: pnpm audit --prod --audit-level high
+
       - name: Docs-only repo
         if: steps.app.outputs.exists != 'true'
         run: echo "No package.json yet. Skipping build until Phase 0 lands."
